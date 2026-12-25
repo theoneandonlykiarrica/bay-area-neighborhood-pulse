@@ -306,7 +306,7 @@ export default function App() {
                   <div className="empty">
                     <p>{filtered ? 'Nothing matches those filters right now.' : emptyGroup ? `No ${group!.label} listings yet. Know a good one?` : 'Nothing is listed yet.'}</p>
                     {filtered ? (
-                      <button type="button" className="button outline" onClick={() => { setArea(EVERYWHERE); setTags([]); setEventFilters([]) }}>Clear filters</button>
+                      <button type="button" className="button outline" onClick={() => { setArea(EVERYWHERE); setTags([]); setGroup(null); setEventFilters([]) }}>Clear filters</button>
                     ) : (
                       <a className="button" href="#submit">{emptyGroup ? 'Add one' : 'Add the first one'}</a>
                     )}
