@@ -26,6 +26,7 @@ it('needs both the street and the phone to match a provider', () => {
   const at = (address_1: string, telephone_number: string) => [{ number: '1', addresses: [{ address_purpose: 'LOCATION', address_1, telephone_number }] }]
   expect(providerFor(site, at('1525 SILVER AVENUE', '(415) 657-1700'))?.number).toBe('1')
   expect(providerFor(site, at('1525 SILVER AVENUE', '415-657-1701'))).toBeUndefined()
+  expect(providerFor({ ...site, 'Site Telephone Number': '415-657-1700 x750' }, at('1525 SILVER AVENUE', '415-657-1700'))?.number).toBe('1')
   expect(providerFor(site, at('9 OTHER ST', '415-657-1700'))).toBeUndefined()
 })
 

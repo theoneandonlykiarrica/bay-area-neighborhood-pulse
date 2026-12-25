@@ -27,7 +27,8 @@ export function parseCsvLine(line: string) {
     .map((m) => (m[1] === undefined ? m[2] : m[1].replaceAll('""', '"')))
 }
 
-const digits = (s = '') => s.replace(/\D/g, '').slice(-10)
+/** The last 10 digits, ignoring any extension. */
+const digits = (s = '') => s.split(/ext|x/i)[0].replace(/\D/g, '').slice(-10)
 const streetKey = (s: string) => s.toLowerCase().replace(/[^\w ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ')
 
 /** A registered provider at the same street address with the same phone number. */
