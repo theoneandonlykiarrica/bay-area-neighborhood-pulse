@@ -36,3 +36,12 @@ it('confirms an event only when its page gives the same start and it is still on
   expect(pageConfirms(event, page('11:00'))).toBe(false)
   expect(pageConfirms(event, page('10:00', 'CANCELED: Storytime'))).toBe(false)
 })
+
+it('names every group an event welcomes', () => {
+  const who = (age_group_eligibility_tags?: string) => eventFrom({ ...event, age_group_eligibility_tags })?.eligibility
+  expect(who('TAY (Ages 18-24)s, Teens (Ages 13-18)s')).toBe('For teens and adults')
+  expect(who('Families, Babies, Toddlers or Preschoolers')).toBe('For young children and families')
+  expect(who('Children/Pre-Teens (Ages 5-13)')).toBe('For children')
+  expect(who('TAY (Ages 18-24)s, All Ages')).toBe('All ages')
+  expect(who()).toBe('')
+})

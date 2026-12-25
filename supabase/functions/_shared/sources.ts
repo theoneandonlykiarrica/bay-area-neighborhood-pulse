@@ -99,6 +99,21 @@ function shorten(text: string, max: number) {
   return text.length <= max ? text : `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`
 }
 
+/** The library's "Adults" arrive in the city data as "TAY (Ages 18-24)s". */
+const AUDIENCES: [RegExp, string][] = [
+  [/Babies/, 'young children'],
+  [/Children/, 'children'],
+  [/(^|, )Teens/, 'teens'],
+  [/TAY/, 'adults'],
+  [/Families/, 'families'],
+]
+
+function audience(ages: string) {
+  if (ages.includes('All Ages')) return 'All ages'
+  const groups = AUDIENCES.filter(([tag]) => tag.test(ages)).map(([, name]) => name)
+  return groups.length ? `For ${new Intl.ListFormat('en-US').format(groups)}` : ''
+}
+
 export function eventFrom(e: CityEvent): Found | null {
   const title = plain(e.event_name)
   if (title.length < 3 || !e.start_time || !e.site_address || !e.more_info?.startsWith('https://sfpl.org/')) return null
@@ -106,7 +121,6 @@ export function eventFrom(e: CityEvent): Found | null {
   const ages = e.age_group_eligibility_tags ?? ''
   const young = /Babies/.test(ages)
   const kids = /Children/.test(ages)
-  const teens = /Teens/.test(ages)
   const about = shorten(plain(e.event_description), 280)
   return {
     external_id: `our415:${e.id}`,
@@ -118,7 +132,7 @@ export function eventFrom(e: CityEvent): Found | null {
     address: `${e.site_address}, San Francisco, CA`,
     phone: e.site_phone ?? '',
     cost: e.fee ? 'See event page' : 'Free',
-    eligibility: young ? 'For young children and families' : kids && teens ? 'For children and teens' : kids ? 'For children' : teens ? 'For teens' : '',
+    eligibility: audience(ages),
     event_date: sfLocalToIso(`${day}T${e.start_time}`),
     event_end: e.end_time && e.end_time > e.start_time ? sfLocalToIso(`${day}T${e.end_time}`) : null,
     what_to_know: [about || 'See the event page for a description.', `At ${e.site_location_name || 'the library'}. Some events fill up, so check the event page before you go.`],
