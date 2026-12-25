@@ -34,10 +34,15 @@ export function serve(handler: (req: Request) => Promise<unknown>) {
 }
 
 export async function readJson(req: Request, maxBytes: number): Promise<Record<string, unknown>> {
-  const text = await req.text()
-  if (text.length > maxBytes) throw new PublicError(413, 'too_large', 'That is too large to process.')
+  const chunks: Uint8Array[] = []
+  let size = 0
+  for await (const chunk of req.body ?? []) {
+    size += chunk.length
+    if (size > maxBytes) throw new PublicError(413, 'too_large', 'That is too large to process.')
+    chunks.push(chunk)
+  }
   try {
-    const body = JSON.parse(text)
+    const body = JSON.parse(await new Blob(chunks as BlobPart[]).text())
     if (body && typeof body === 'object' && !Array.isArray(body)) return body
   } catch { /* handled below */ }
   throw new PublicError(400, 'bad_request', 'The request was not valid JSON.')
