@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
   isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
-import { calendarFile, eventWhen, freshness } from './format.ts'
+import { calendarFile, eventWhen, freshness, phoneLink, shortAddress } from './format.ts'
 
 const base: Listing = {
   id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', neighborhood: 'Mission',
-  address: '', transit_note: '', cost: 'Free', eligibility: 'Open to all', schedule_text: '', hours: null, event_date: null, event_end: null,
+  address: '', phone: '', transit_note: '', cost: 'Free', eligibility: 'Open to all', schedule_text: '', hours: null, event_date: null, event_end: null,
   what_to_know: ['No ID', 'Bring a bag'], tags: ['Free'], source_type: 'community_submitted', source_url: null,
   last_verified_at: '2026-12-24T20:00:00Z', flag_count: 0, created_at: '2026-12-01T20:00:00Z',
 }
@@ -87,4 +87,11 @@ it('escapes calendar text', () => {
   expect(ics).toContain('DESCRIPTION:Open to all\\nNo ID\\nBring a bag')
   expect(ics).toContain('SUMMARY:Soup\\, bread\\; more')
   expect(ics).toContain('DTSTART:20261225T020000Z')
+})
+
+it('formats phone numbers and addresses for cards', () => {
+  expect(phoneLink('+1 415.555.0101 x12')).toEqual({ label: '(415) 555-0101 ext. 12', href: 'tel:+14155550101;ext=12' })
+  expect(phoneLink('311')).toEqual({ label: '311', href: 'tel:311' })
+  expect(shortAddress({ ...base, address: '2900 16th St, San Francisco, CA 94103' })).toBe('2900 16th St, Mission')
+  expect(shortAddress(base)).toBe('Mission')
 })

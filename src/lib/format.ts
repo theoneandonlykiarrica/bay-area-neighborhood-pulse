@@ -37,6 +37,21 @@ export function dateBlock(iso: string) {
   return { weekday: part({ weekday: 'short' }), day: part({ day: 'numeric' }), month: part({ month: 'short' }) }
 }
 
+export function phoneLink(phone: string) {
+  const [main, ext] = phone.split('x').map((p) => p.replace(/\D/g, ''))
+  const local = main.replace(/^1(?=\d{10}$)/, '')
+  const us = local.length === 10
+  const label = us ? `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}` : phone.split('x')[0].trim()
+  const number = us ? `+1${local}` : phone.trim().startsWith('+') ? `+${main}` : main
+  return { label: ext ? `${label} ext. ${ext}` : label, href: `tel:${number}${ext ? `;ext=${ext}` : ''}` }
+}
+
+/** Street and neighborhood, without the city, state and ZIP every listing shares. */
+export function shortAddress(l: Listing) {
+  const street = l.address.replace(/,\s*San Francisco(,?\s*CA)?(\s+\d{5}(-\d{4})?)?$/i, '')
+  return [street, l.neighborhood].filter(Boolean).join(', ')
+}
+
 export function directionsUrl(l: Listing) {
   const place = /san francisco/i.test(l.address) ? l.address : `${l.address || l.title}, ${l.neighborhood}, San Francisco, CA`
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`

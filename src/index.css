@@ -70,20 +70,22 @@ small { color: var(--soft); font-size: 0.875rem; font-weight: 400; }
 .card h3 button:hover { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .date { flex: none; display: grid; align-content: start; justify-items: center; width: 3.6rem; font-size: 0.875rem; font-weight: 600; line-height: 1.2; color: var(--green); }
 .date strong { font: 600 2.4rem/1 var(--serif); }
-.when { font-weight: 600; }
-.place { display: flex; align-items: flex-start; gap: 0.4rem; color: var(--soft); font-size: 0.95rem; }
-.place svg { margin-top: 0.25rem; }
+.kind { color: var(--soft); font-size: 0.925rem; }
+.facts { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.facts li { display: flex; align-items: flex-start; gap: 0.65rem; }
+.facts svg { flex: none; margin-top: 0.2rem; color: var(--green); }
+.facts a, dd a { color: var(--green); font-weight: 600; text-underline-offset: 3px; }
+.more { justify-self: start; min-height: 2rem; }
 .reason { padding: 0.65rem 0.85rem; border-radius: 0.7rem; background: var(--amber-tint); }
 .tags { display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.875rem; font-weight: 500; }
 .tags span { padding: 0.15rem 0.6rem; border-radius: 0.4rem; background: #f1eee7; }
 .tags .free { background: var(--green-tint); color: var(--green); }
-.know h4 { font-size: 0.925rem; font-weight: 650; }
-.know ul, dd ul { padding-left: 1.1rem; }
-.know li::marker, dd li::marker { color: var(--amber); }
-.hours { margin-top: 0.4rem; color: var(--soft); font-size: 0.95rem; }
+dd ul { padding-left: 1.1rem; }
+dd li::marker { color: var(--amber); }
 
 .actions, .row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .actions > * { flex: 1; }
+.actions .button { padding: 0 0.6rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; min-height: 2.75rem; padding: 0 1rem; border: 1.5px solid var(--green); border-radius: 0.75rem; background: var(--green); color: #fff; font-weight: 600; text-decoration: none; white-space: nowrap; }
 .button:hover:not(:disabled) { background: #245741; }
 .button.outline { background: var(--card); color: var(--green); }

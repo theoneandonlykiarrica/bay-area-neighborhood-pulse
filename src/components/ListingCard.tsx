@@ -1,6 +1,6 @@
-import { Bookmark, CalendarPlus, ExternalLink, MapPin, Navigation, TrainFront } from 'lucide-react'
+import { Bookmark, CalendarPlus, ChevronRight, Clock, ExternalLink, MapPin, Navigation, Phone, Ticket } from 'lucide-react'
 import { isExpired, isFree, isOpenNow, isToday, type Listing } from '../../supabase/functions/_shared/domain.ts'
-import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness } from '../lib/format.ts'
+import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, phoneLink, shortAddress } from '../lib/format.ts'
 import { Accuracy } from './Accuracy.tsx'
 import { Sheet } from './Sheet.tsx'
 
@@ -61,6 +61,8 @@ function Actions({ listing: l, saved, onSave }: CardProps) {
 export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?: string; onOpen: (l: Listing) => void }) {
   const l = props.listing
   const date = l.type === 'event' && l.event_date ? dateBlock(l.event_date) : null
+  const when = date ? eventWhen(l) : l.schedule_text
+  const phone = l.phone && phoneLink(l.phone)
   return (
     <article className="card">
       <Status listing={l} />
@@ -76,35 +78,27 @@ export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?:
           <h3>
             <button type="button" onClick={() => onOpen(l)}>{l.title}</button>
           </h3>
-          {date && <p className="when">{eventWhen(l)}</p>}
-          <p className="place">
-            <MapPin size={15} /> {l.neighborhood}
-          </p>
-          {l.transit_note && (
-            <p className="place">
-              <TrainFront size={15} /> {l.transit_note}
-            </p>
-          )}
+          <p className="kind">{l.category}</p>
         </div>
       </div>
       {reason && <p className="reason">{reason}</p>}
-      <Tags listing={l} />
-      <div className="know">
-        <h4>What to know</h4>
-        {l.eligibility && <p>{l.eligibility}</p>}
-        <ul>
-          {l.what_to_know.map((w) => <li key={w}>{w}</li>)}
-        </ul>
-        {l.type === 'resource' && l.schedule_text && <p className="hours">{l.schedule_text}</p>}
-      </div>
+      <ul className="facts">
+        {when && <li><Clock size={18} aria-label="When" /> {when}</li>}
+        <li><MapPin size={18} aria-label="Where" /> {shortAddress(l)}</li>
+        {phone && <li><Phone size={18} aria-label="Phone" /> <a href={phone.href}>{phone.label}</a></li>}
+        <li><Ticket size={18} aria-label="Cost and who can come" /> <span><strong>{l.cost}</strong>{l.eligibility && ` · ${l.eligibility}`}</span></li>
+      </ul>
       <Actions {...props} />
-      <Accuracy listing={l} signedIn={props.signedIn} askToSignIn={props.askToSignIn} onChange={props.onChange} />
+      <button type="button" className="text-button more" aria-label={`More about ${l.title}`} onClick={() => onOpen(l)}>
+        More details <ChevronRight size={16} />
+      </button>
     </article>
   )
 }
 
 export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => void }) {
   const l = props.listing
+  const phone = l.phone && phoneLink(l.phone)
   return (
     <Sheet label={l.title} onClose={onClose}>
       <Status listing={l} />
@@ -121,6 +115,12 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
           {[l.address, l.neighborhood].filter(Boolean).join(' · ')}
           {l.transit_note && <small>{l.transit_note}</small>}
         </dd>
+        {phone && (
+          <>
+            <dt>Phone</dt>
+            <dd><a href={phone.href}>{phone.label}</a></dd>
+          </>
+        )}
         <dt>Cost</dt>
         <dd>{l.cost}</dd>
         {l.eligibility && (

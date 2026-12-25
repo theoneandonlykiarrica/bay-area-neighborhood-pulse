@@ -4,7 +4,7 @@ import {
   CATEGORIES,
   type HoursRow,
   type Listing,
-  MAX_HOURS_ROWS,
+  MAX_HOURS_ROWS, PHONE_PATTERN,
   NEIGHBORHOODS,
   sfLocalToIso,
   sfTimeExists,
@@ -18,6 +18,7 @@ type Extracted = {
   category: string | null
   neighborhood: string | null
   address: string
+  phone: string
   transit_note: string
   cost: string
   eligibility: string
@@ -36,6 +37,7 @@ const blank = {
   category: '',
   neighborhood: '',
   address: '',
+  phone: '',
   transit_note: '',
   cost: 'Free',
   schedule_text: '',
@@ -125,6 +127,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         category: x.category ?? '',
         neighborhood: x.neighborhood ?? '',
         address: x.address,
+        phone: x.phone,
         transit_note: x.transit_note,
         cost: x.cost,
         schedule_text: x.schedule_text,
@@ -160,6 +163,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         category: d.category,
         neighborhood: d.neighborhood,
         address: d.address.trim(),
+        phone: d.phone.trim(),
         transit_note: d.transit_note.trim(),
         cost: d.cost.trim(),
         eligibility: d.eligibility.trim(),
@@ -244,6 +248,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
           </Field>
         </div>
         <Field label="Address"><input required maxLength={200} autoComplete="off" value={d.address} onChange={(e) => set({ address: e.target.value })} /></Field>
+        <Field label="Phone (optional)"><input type="tel" pattern={PHONE_PATTERN} title="Digits, such as 415-555-0101 or 415-555-0101 x12" autoComplete="off" placeholder="415-555-0101" value={d.phone} onChange={(e) => set({ phone: e.target.value })} /></Field>
         <div className="pair">
           <Field label="Nearest transit (optional)"><input maxLength={200} placeholder="2 blocks from 16th St BART" value={d.transit_note} onChange={(e) => set({ transit_note: e.target.value })} /></Field>
           <Field label="Cost"><input required maxLength={60} value={d.cost} onChange={(e) => set({ cost: e.target.value })} /></Field>

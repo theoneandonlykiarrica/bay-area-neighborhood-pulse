@@ -28,6 +28,7 @@ export const NEIGHBORHOODS = [
 
 export const OPEN_NOW = 'Open Now'
 export const MAX_HOURS_ROWS = 50
+export const PHONE_PATTERN = String.raw`[0-9+\(][0-9 \(\)+.x\-]{2,29}`
 /** Tags a listing stores. "Open Now" is worked out from its hours instead. */
 export const STORED_TAGS = ['Free', 'Walk-Ins Welcome', 'Family-Friendly', 'Transit Accessible', 'No ID Needed'] as const
 export const FILTER_TAGS = [OPEN_NOW, ...STORED_TAGS] as const
@@ -41,6 +42,7 @@ export type Listing = {
   category: string
   neighborhood: string
   address: string
+  phone: string
   transit_note: string
   cost: string
   eligibility: string
