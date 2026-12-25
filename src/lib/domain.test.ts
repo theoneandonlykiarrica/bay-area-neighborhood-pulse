@@ -101,5 +101,10 @@ it('formats phone numbers and addresses for cards', () => {
   const noComma = { ...base, city: 'Oakland', neighborhood: '', address: '10 Main St Oakland, CA 94601' }
   expect(fullAddress(noComma)).toBe(noComma.address)
   expect(shortAddress(noComma)).toBe('10 Main St, Oakland')
+  for (const tail of ['Oakland, California 94601', 'Oakland 94601', 'Oakland, CA']) {
+    const l = { ...noComma, address: `10 Main St, ${tail}` }
+    expect(fullAddress(l)).toBe(l.address)
+    expect(shortAddress(l)).toBe('10 Main St, Oakland')
+  }
   expect(fullAddress(base)).toBe('Mission, San Francisco, CA')
 })

@@ -52,13 +52,13 @@ export function phoneLink(phone: string) {
 
 /** Street, neighborhood and city, without the state and ZIP. */
 export function shortAddress(l: Listing) {
-  const tail = new RegExp(`[,\\s]+${l.city}(,?\\s*CA)?(\\s+\\d{5}(-\\d{4})?)?$`, 'i')
+  const tail = new RegExp(`[,\\s]+${l.city}(,?\\s*(CA|California))?(\\s+\\d{5}(-\\d{4})?)?$`, 'i')
   return [l.address.replace(tail, ''), l.neighborhood, l.city].filter(Boolean).join(', ')
 }
 
 /** The address as given, with the city and state added when it leaves them out. */
 export function fullAddress(l: Listing) {
-  return new RegExp(`\\b${l.city}(,?\\s*CA\\b.*)?$`, 'i').test(l.address)
+  return new RegExp(`\\b${l.city}(,?\\s*(CA|California)\\b.*|\\s+\\d{5}(-\\d{4})?)?$`, 'i').test(l.address)
     ? l.address
     : [l.address, l.neighborhood, `${l.city}, CA`].filter(Boolean).join(', ')
 }
