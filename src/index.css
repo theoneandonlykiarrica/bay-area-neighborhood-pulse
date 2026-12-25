@@ -51,6 +51,9 @@ body { --badge: 0rem; }
 .chips { display: flex; gap: 0.5rem; margin-top: 0.6rem; padding: 3px 1rem; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
 .chip { flex: none; min-height: 2.5rem; padding: 0 0.9rem; border: 1px solid #cfc9bc; border-radius: 99px; background: var(--card); font-size: 0.925rem; font-weight: 500; white-space: nowrap; }
+.groups { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; margin-bottom: 1.5rem; }
+.groups button { display: grid; justify-items: center; align-content: center; gap: 0.3rem; min-height: 4.25rem; padding: 0.4rem 0.1rem; border: 1px solid var(--line); border-radius: 0.9rem; background: var(--card); color: var(--green); font-size: 0.8125rem; font-weight: 600; line-height: 1.15; text-align: center; }
+.groups button[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; }
 .chip[aria-pressed='true'] { background: var(--green); border-color: var(--green); color: #fff; }
 
 .page { display: grid; gap: 1rem; padding: 1.25rem 1rem; }

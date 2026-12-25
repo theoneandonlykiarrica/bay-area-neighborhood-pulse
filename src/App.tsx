@@ -16,6 +16,7 @@ import { AuthSheet } from './components/AuthSheet.tsx'
 import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
 import { SubmitTab } from './components/SubmitTab.tsx'
 import { downloadCalendar } from './lib/format.ts'
+import { type Group, GROUPS } from './lib/groups.ts'
 import { useListings, useSaved, useUser } from './lib/hooks.ts'
 import { callFunction, LISTING_COLUMNS, supabase } from './lib/supabase.ts'
 
@@ -44,6 +45,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const [area, setArea] = useState<Area>(EVERYWHERE)
   const [tags, setTags] = useState<string[]>([])
+  const [group, setGroup] = useState<Group | null>(null)
   const [eventFilters, setEventFilters] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState<Search | null>(null)
@@ -174,7 +176,7 @@ export default function App() {
   const feed = (listings ?? []).filter((l) =>
     tab === 'events'
       ? l.type === 'event' && matchesFilters(l, filters) && matchesEventFilters(l, eventFilters)
-      : l.type === 'resource' && matchesFilters(l, filters),
+      : l.type === 'resource' && matchesFilters(l, filters) && (!group || (group.categories as readonly string[]).includes(l.category)),
   )
   if (tab === 'events') feed.sort((a, b) => Date.parse(a.event_date!) - Date.parse(b.event_date!))
 
@@ -186,6 +188,8 @@ export default function App() {
   const browsing = tab === 'resources' || tab === 'events'
   const chips = tab === 'events' ? EVENT_FILTERS : FILTER_TAGS
   const activeChips = tab === 'events' ? eventFilters : tags
+  const filtered = activeChips.length > 0 || !!area.city
+  const emptyGroup = tab === 'resources' && !!group
   const flip = (list: string[], x: string) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x])
 
   const loading = failed ? (
@@ -287,14 +291,24 @@ export default function App() {
               </section>
             ) : (
               <section>
-                <h2>{tab === 'events' ? 'Coming up nearby' : 'Verified resources'}</h2>
+                {tab === 'resources' && (
+                  <div className="groups" role="group" aria-label="Browse by category">
+                    {GROUPS.map((g) => (
+                      <button key={g.label} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>
+                        <g.Icon size={22} strokeWidth={1.8} />
+                        {g.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <h2>{tab === 'events' ? 'Coming up nearby' : (group?.label ?? 'Verified resources')}</h2>
                 {!listings ? loading : feed.length ? feed.map((l) => card(l)) : (
                   <div className="empty">
-                    <p>{activeChips.length || area.city ? 'Nothing matches those filters right now.' : 'Nothing is listed yet.'}</p>
-                    {activeChips.length || area.city ? (
+                    <p>{filtered ? 'Nothing matches those filters right now.' : emptyGroup ? `No ${group!.label} listings yet. Know a good one?` : 'Nothing is listed yet.'}</p>
+                    {filtered ? (
                       <button type="button" className="button outline" onClick={() => { setArea(EVERYWHERE); setTags([]); setEventFilters([]) }}>Clear filters</button>
                     ) : (
-                      <a className="button" href="#submit">Add the first one</a>
+                      <a className="button" href="#submit">{emptyGroup ? 'Add one' : 'Add the first one'}</a>
                     )}
                   </div>
                 )}
@@ -333,6 +347,7 @@ export default function App() {
             window.location.hash = l.type === 'event' ? '#events' : '#resources'
             setArea(EVERYWHERE)
             setTags([])
+            setGroup(null)
             setEventFilters([])
             setToast({ text: 'Published. Thank you for sharing it.', action: { label: 'View', run: () => setOpenId(l.id) } })
           }}

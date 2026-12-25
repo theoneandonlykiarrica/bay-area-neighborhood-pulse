@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cleanArea, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
+  CATEGORIES, cleanArea, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
 import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from './format.ts'
+import { GROUPS } from './groups.ts'
 
 const base: Listing = {
   id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', city: 'San Francisco', neighborhood: 'Mission',
@@ -107,4 +108,10 @@ it('formats phone numbers and addresses for cards', () => {
     expect(shortAddress(l)).toBe('10 Main St, Oakland')
   }
   expect(fullAddress(base)).toBe('Mission, San Francisco, CA')
+})
+
+describe('category buttons', () => {
+  it('put every category under exactly one button', () => {
+    expect(GROUPS.flatMap((g) => g.categories).sort()).toEqual([...CATEGORIES].sort())
+  })
 })
