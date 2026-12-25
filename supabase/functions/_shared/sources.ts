@@ -106,7 +106,7 @@ const AUDIENCES: [RegExp, string][] = [
   [/Children/, 'children'],
   [/(^|, )Teens/, 'teens'],
   [/TAY/, 'adults'],
-  [/Families/, 'families'],
+  [/Families|Babies/, 'families'],
 ]
 
 function audience(ages: string) {
