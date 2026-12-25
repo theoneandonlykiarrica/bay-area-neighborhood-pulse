@@ -9,13 +9,13 @@ function provider() {
   if (openRouter) {
     return {
       key: openRouter,
-      model: model ?? 'qwen/qwen4-35b-a3b',
+      model: model || 'qwen/qwen4-35b-a3b',
       base: 'https://openrouter.ai/api/v1',
       // Fast hosts that honor the JSON schema and don't keep or train on what people type.
       options: { reasoning: { effort: 'low' }, provider: { sort: 'throughput', require_parameters: true, data_collection: 'deny' } },
     }
   }
-  return { key: Deno.env.get('LLM_API_KEY'), model, base: Deno.env.get('LLM_BASE_URL') ?? 'https://api.openai.com/v1' }
+  return { key: Deno.env.get('LLM_API_KEY'), model, base: Deno.env.get('LLM_BASE_URL') || 'https://api.openai.com/v1' }
 }
 
 /** Calls any OpenAI-compatible chat API and returns JSON matching the schema. */
