@@ -30,4 +30,4 @@ npx supabase functions deploy
 
 Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
 
-The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
+The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
