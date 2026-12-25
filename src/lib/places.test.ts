@@ -9,8 +9,15 @@ const park = { property_id: '1', property_name: 'Glen Canyon Park', propertytype
 
 it('imports open schools with their grades', () => {
   expect(schoolFrom(school)).toMatchObject({ eligibility: 'Grades K to 5. Call to ask about enrolling', neighborhood: 'West Berkeley' })
+  expect(schoolFrom({ ...school, SY_STATUS_TEXT: 'New' })).not.toBeNull()
   expect(schoolFrom({ ...school, SY_STATUS_TEXT: 'Inactive' })).toBeNull()
   expect(schoolFrom({ ...school, SCH_NAME: 'Home and Hospital Program' })).toBeNull()
+})
+
+it('tells West Oakland from Chinatown, which share a ZIP code', () => {
+  const at = (LONCOD: string) => schoolFrom({ ...school, LCITY: 'Oakland', LZIP: '94607', LONCOD })?.neighborhood
+  expect(at('-122.2975')).toBe('West Oakland')
+  expect(at('-122.2673')).toBe('Chinatown')
 })
 
 it('lists a park once, with what the city records there', () => {

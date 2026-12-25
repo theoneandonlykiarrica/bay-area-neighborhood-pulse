@@ -64,6 +64,12 @@ export const ZIP_NEIGHBORHOODS: Row = {
   94708: 'North Berkeley', 94709: 'North Berkeley', 94710: 'West Berkeley',
 }
 
+/** ZIP 94607 covers both West Oakland and Chinatown, on either side of Interstate 980. */
+export function zipNeighborhood(zip: string, longitude: number) {
+  if (zip !== '94607' || !longitude) return ZIP_NEIGHBORHOODS[zip] ?? ''
+  return longitude < -122.276 ? 'West Oakland' : longitude < -122.264 ? 'Chinatown' : ''
+}
+
 /** Sites held back until their federal record is corrected. */
 const HELD = new Set([
   'BPS-H80-001843', // Indian Health Center WIC, San Jose: area code 406 is Montana; its other sites use 408.
@@ -87,7 +93,7 @@ export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
     title: name.slice(0, 140),
     category: 'Hospitals & Clinics',
     city,
-    neighborhood: city === 'San Francisco' ? SF_NAMES[sfNeighborhood] ?? sfNeighborhood : ZIP_NEIGHBORHOODS[zip] ?? '',
+    neighborhood: city === 'San Francisco' ? SF_NAMES[sfNeighborhood] ?? sfNeighborhood : zipNeighborhood(zip, Number(row['Geocoding Artifact Address Primary X Coordinate'])),
     address: `${titleCase(row['Site Address']).slice(0, 150)}, ${city}, CA ${zip}`,
     phone: row['Site Telephone Number'],
     cost: 'Sliding Scale',

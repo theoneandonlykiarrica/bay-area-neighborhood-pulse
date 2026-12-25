@@ -1,6 +1,6 @@
 import { CITIES, type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
 import { admin, PublicError, readJson, serve } from '../_shared/http.ts'
-import { type Branch, branchesFrom, LEGAL_OFFICES, legalOfficeFrom, type Park, parkFrom, type School, schoolFrom } from '../_shared/places.ts'
+import { type Branch, branchesFrom, LEGAL_OFFICES, legalOfficeFrom, type Park, parkFrom, parkName, type School, schoolFrom } from '../_shared/places.ts'
 import { eventFrom, healthCenterFrom, pageConfirms, parseCsvLine, providerFor, type CityEvent, type Provider, type Row } from '../_shared/sources.ts'
 
 const HRSA = 'https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv'
@@ -125,8 +125,9 @@ async function schools() {
 async function parks() {
   const [properties, facilities]: [Park[], { property_id?: string; facility_type?: string }[]] =
     await Promise.all([PARKS, PARK_FACILITIES].map(async (url) => (await get(url)).json())) as never
+  const nameOf = new Map(properties.map((p) => [p.property_id, parkName(p)]))
   return properties
-    .map((p) => parkFrom(p, facilities.filter((f) => f.property_id === p.property_id).map((f) => f.facility_type ?? '')))
+    .map((p) => parkFrom(p, facilities.filter((f) => nameOf.get(f.property_id ?? '') === parkName(p)).map((f) => f.facility_type ?? '')))
     .filter((l) => l !== null)
 }
 

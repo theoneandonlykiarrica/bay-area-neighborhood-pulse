@@ -1,5 +1,5 @@
 import { CITIES } from './domain.ts'
-import { digits, type Found, plain, type Row, SF_NAMES, ZIP_NEIGHBORHOODS } from './sources.ts'
+import { digits, type Found, plain, type Row, SF_NAMES, ZIP_NEIGHBORHOODS, zipNeighborhood } from './sources.ts'
 
 export type School = Row & { LATCOD: string; LONCOD: string }
 export type Park = {
@@ -20,7 +20,7 @@ const grade = (g: string) => (g === 'KG' ? 'K' : String(Number(g)))
 export function schoolFrom(s: School, sfNeighborhood = ''): Found | null {
   const city = CITIES.find((c) => c === s.LCITY)
   if (
-    !city || s.SY_STATUS_TEXT !== 'Open' || s.SCHOOL_TYPE_TEXT === 'Special Education School' ||
+    !city || !['Open', 'New'].includes(s.SY_STATUS_TEXT) || s.SCHOOL_TYPE_TEXT === 'Special Education School' ||
     /independent study|home and hospital|court|sheriff|special ed|young adult|virtual|online/i.test(s.SCH_NAME) ||
     !/^\d/.test(s.LSTREET1) || digits(s.PHONE).length !== 10
   ) return null
@@ -34,7 +34,7 @@ export function schoolFrom(s: School, sfNeighborhood = ''): Found | null {
     title: s.SCH_NAME.slice(0, 140),
     category: 'Schools & Youth',
     city,
-    neighborhood: city === 'San Francisco' ? SF_NAMES[sfNeighborhood] ?? sfNeighborhood : ZIP_NEIGHBORHOODS[s.LZIP] ?? '',
+    neighborhood: city === 'San Francisco' ? SF_NAMES[sfNeighborhood] ?? sfNeighborhood : zipNeighborhood(s.LZIP, Number(s.LONCOD)),
     address: `${s.LSTREET1.trim()}, ${city}, CA ${s.LZIP}`,
     phone: s.PHONE,
     cost: 'No tuition',
@@ -42,7 +42,7 @@ export function schoolFrom(s: School, sfNeighborhood = ''): Found | null {
     schedule_text: 'Call for hours',
     what_to_know: [
       `${s.CHARTER_TEXT === 'Yes' ? 'Public charter school' : 'Public school'} run by ${s.LEA_NAME}.`,
-      `Listed as open in the ${s.SURVYEAR} federal school directory. Call to confirm before you visit.`,
+      `Listed in the ${s.SURVYEAR} federal school directory. Call to confirm before you visit.`,
     ],
     source_url: 'https://nces.ed.gov/ccd/schoolsearch/',
   }
@@ -63,20 +63,22 @@ const FEATURES: [RegExp, string][] = [
   [/^Rec Center/, 'recreation center'],
 ]
 
+/** The city splits Golden Gate Park into numbered sections. */
+export const parkName = (p: Park) => p.property_name.replace(/ - Section \d+$/, '')
+
+/** Takes the facilities of every section of the park. */
 export function parkFrom(p: Park, facilities: string[]): Found | null {
   if (
     !PARK_TYPES.includes(p.propertytype) || p.ownership !== 'Recreation & Park' || p.city !== 'San Francisco' ||
     !/^\d/.test(p.address ?? '') || /carbarn|library/i.test(p.property_name)
   ) return null
-  // The city splits Golden Gate Park into numbered sections.
-  const section = p.property_name.match(/^(.+) - Section (\d+)$/)
-  if (section && section[2] !== '1') return null
+  if (/ - Section (?!1$)\d+$/.test(p.property_name)) return null
   const has = FEATURES.filter(([kind]) => facilities.some((f) => kind.test(f))).map(([, name]) => name)
   const area = p.analysis_neighborhood?.split(',')[0] ?? ''
   return {
     external_id: `sfparks:${p.property_id}`,
     type: 'resource',
-    title: section ? section[1] : p.property_name,
+    title: parkName(p),
     category: 'Parks & Outdoors',
     city: 'San Francisco',
     neighborhood: SF_NAMES[area] ?? area,
