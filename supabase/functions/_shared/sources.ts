@@ -85,7 +85,7 @@ export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
     address: `${titleCase(row['Site Address']).slice(0, 150)}, ${city}, CA ${zip}`,
     phone: row['Site Telephone Number'],
     cost: 'Sliding Scale',
-    eligibility: "Open to all, even if you can't pay",
+    eligibility: "Care even if you can't pay. Call to check who they serve",
     schedule_text: 'Call for hours',
     what_to_know: [`Run by ${titleCase(row['Health Center Name'])}.`, 'Fees depend on your income. Ask about the sliding scale when you call.'],
     source_url: 'https://data.hrsa.gov/data/download?titleFilter=health+center+program+service+delivery',
