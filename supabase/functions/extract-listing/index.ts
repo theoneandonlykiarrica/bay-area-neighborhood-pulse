@@ -62,7 +62,7 @@ serve(async (req) => {
 Use only what the source says. Never guess: leave a text field as "" (or null, or an empty list) when the source doesn't say.
 - found: false when the source describes no community resource or event.
 - type: "event" for something on specific dates, "resource" for an ongoing service or place.
-- city and neighborhood: from the text or the address, only when clear.
+- city and neighborhood: from the text or the address, only when clear. Always set the city when the neighborhood tells you which one it is.
 - category: the closest fit.
 - phone: the public number to call, such as "415-555-0101" or "415-555-0101 x12".
 - cost: short, such as "Free", "Sliding Scale" or "Public Service".
