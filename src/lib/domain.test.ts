@@ -24,12 +24,20 @@ describe('San Francisco time', () => {
   })
   it('uses the San Francisco day for today and the weekend', () => {
     const thursday = at('2026-12-24T17:30')
-    expect(isToday(sfLocalToIso('2026-12-24T23:00'), thursday)).toBe(true)
-    expect(isThisWeekend(sfLocalToIso('2026-12-26T00:30'), thursday)).toBe(true)
-    expect(isThisWeekend(sfLocalToIso('2026-12-27T23:30'), thursday)).toBe(true)
-    expect(isThisWeekend(sfLocalToIso('2026-12-28T00:30'), thursday)).toBe(false)
-    expect(isThisWeekend(sfLocalToIso('2026-12-26T10:00'), at('2026-12-27T09:00'))).toBe(true)
+    expect(isToday(sfLocalToIso('2026-12-24T23:00'), null, thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-26T00:30'), null, thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-27T23:30'), null, thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-28T00:30'), null, thursday)).toBe(false)
+    expect(isThisWeekend(sfLocalToIso('2026-12-26T10:00'), null, at('2026-12-27T09:00'))).toBe(true)
   })
+})
+
+it('counts every day an event covers', () => {
+  const [start, end] = [sfLocalToIso('2026-12-23T10:00'), sfLocalToIso('2026-12-26T00:00')]
+  expect(isToday(start, end, at('2026-12-24T09:00'))).toBe(true)
+  expect(isToday(start, end, at('2026-12-26T09:00'))).toBe(false)
+  expect(isThisWeekend(start, end, at('2026-12-24T09:00'))).toBe(false)
+  expect(isThisWeekend(start, sfLocalToIso('2026-12-29T10:00'), at('2026-12-24T09:00'))).toBe(true)
 })
 
 describe('open now', () => {

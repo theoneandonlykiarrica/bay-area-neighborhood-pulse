@@ -40,7 +40,7 @@ type Toast = { text: string; action?: { label: string; run: () => void } }
 const tabFromHash = (): Tab => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'resources'
 
 function matchesEventFilters(l: Listing, active: string[]) {
-  const days = [active.includes('Today') && isToday(l.event_date), active.includes('This Weekend') && isThisWeekend(l.event_date)]
+  const days = [active.includes('Today') && isToday(l.event_date, l.event_end), active.includes('This Weekend') && isThisWeekend(l.event_date, l.event_end)]
   const wantsDay = active.includes('Today') || active.includes('This Weekend')
   return (
     (!wantsDay || days.some(Boolean)) &&

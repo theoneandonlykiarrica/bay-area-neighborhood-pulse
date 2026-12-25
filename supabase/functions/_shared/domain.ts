@@ -101,17 +101,26 @@ export function isExpired(l: Pick<Listing, 'type' | 'event_date' | 'event_end'>,
   return l.type === 'event' && !!end && Date.parse(end) < +now
 }
 
-export function isToday(iso: string | null, now = new Date()) {
-  return !!iso && sfParts(new Date(iso)).date === sfParts(now).date
+/** San Francisco calendar dates an event covers. One ending at midnight doesn't cover the next day. */
+function dateSpan(start: string, end?: string | null) {
+  const last = end ? Math.max(Date.parse(start), Date.parse(end) - 1) : Date.parse(start)
+  return [sfParts(new Date(start)).date, sfParts(new Date(last)).date]
 }
 
-export function isThisWeekend(iso: string | null, now = new Date()) {
-  if (!iso) return false
+export function isToday(start: string | null, end?: string | null, now = new Date()) {
+  if (!start) return false
+  const [first, last] = dateSpan(start, end)
+  const today = sfParts(now).date
+  return first <= today && today <= last
+}
+
+export function isThisWeekend(start: string | null, end?: string | null, now = new Date()) {
+  if (!start) return false
+  const [first, last] = dateSpan(start, end).map((d) => Date.parse(d))
   const today = sfParts(now)
-  const start = Date.parse(today.date)
-  const saturday = today.weekday === 0 ? start - DAY_MS : start + (6 - today.weekday) * DAY_MS
-  const day = Date.parse(sfParts(new Date(iso)).date)
-  return day === saturday || day === saturday + DAY_MS
+  const day = Date.parse(today.date)
+  const saturday = today.weekday === 0 ? day - DAY_MS : day + (6 - today.weekday) * DAY_MS
+  return first <= saturday + DAY_MS && last >= saturday
 }
 
 export function isFree(l: Pick<Listing, 'cost' | 'tags'>) {
