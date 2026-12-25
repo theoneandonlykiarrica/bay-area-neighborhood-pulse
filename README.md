@@ -28,6 +28,8 @@ npx supabase secrets set LLM_API_KEY=... LLM_MODEL=...   # LLM_BASE_URL too, unl
 npx supabase functions deploy
 ```
 
+Real listings come from the `import-listings` function: health centers from HRSA, checked against the national provider registry, and San Francisco Public Library events from DataSF, checked against each event's page. Listings both sources agree on show as Double-checked; the rest show as Official source. To refresh them daily, replace `<ref>` in `supabase/schedule_import.sql` and run it once in the SQL editor.
+
 Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
 
 The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.

@@ -63,6 +63,7 @@ export type Listing = {
   tags: string[]
   source_type: 'official_dataset' | 'scraped' | 'community_submitted'
   source_url: string | null
+  second_source_url: string | null
   last_verified_at: string
   flag_count: number
   created_at: string

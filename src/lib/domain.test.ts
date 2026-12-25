@@ -7,7 +7,7 @@ import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddres
 const base: Listing = {
   id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', city: 'San Francisco', neighborhood: 'Mission',
   address: '', phone: '', transit_note: '', cost: 'Free', eligibility: 'Open to all', schedule_text: '', hours: null, event_date: null, event_end: null,
-  what_to_know: ['No ID', 'Bring a bag'], tags: ['Free'], source_type: 'community_submitted', source_url: null,
+  what_to_know: ['No ID', 'Bring a bag'], tags: ['Free'], source_type: 'community_submitted', source_url: null, second_source_url: null,
   last_verified_at: '2026-12-24T20:00:00Z', flag_count: 0, created_at: '2026-12-01T20:00:00Z',
 }
 const at = (local: string) => new Date(sfLocalToIso(local))

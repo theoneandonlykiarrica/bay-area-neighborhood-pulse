@@ -472,10 +472,11 @@
     // },
   },
 
-  // Both functions do their own checks: search is public with a rate limit, extract verifies the user.
+  // The functions do their own checks: search is public with a rate limit, extract verifies the user, import needs a token.
   "functions": {
     "search-listings": { "verify_jwt": false },
-    "extract-listing": { "verify_jwt": false }
+    "extract-listing": { "verify_jwt": false },
+    "import-listings": { "verify_jwt": false }
   },
 
   "analytics": {

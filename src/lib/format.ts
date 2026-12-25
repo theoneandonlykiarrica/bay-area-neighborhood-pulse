@@ -14,6 +14,9 @@ function ago(days: number) {
 /** Listings nobody has confirmed since they were posted say "Added", not "Verified". */
 export function freshness(l: Listing, now = new Date()) {
   const days = daysAgo(l.last_verified_at, now)
+  if (l.source_type === 'official_dataset') {
+    return { tone: days > 30 ? 'stale' : 'fresh', label: `${l.second_source_url ? 'Double-checked' : 'Official source, checked'} ${ago(days)}` }
+  }
   if (l.last_verified_at === l.created_at) return { tone: 'new', label: `Added ${ago(days)}` }
   return { tone: days > 30 ? 'stale' : 'fresh', label: `Verified ${ago(days)}` }
 }

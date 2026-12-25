@@ -7,7 +7,7 @@ export const supabase = createClient(
 )
 
 export const LISTING_COLUMNS =
-  'id,type,title,category,city,neighborhood,address,phone,transit_note,cost,eligibility,schedule_text,hours,event_date,event_end,what_to_know,tags,source_type,source_url,last_verified_at,flag_count,created_at'
+  'id,type,title,category,city,neighborhood,address,phone,transit_note,cost,eligibility,schedule_text,hours,event_date,event_end,what_to_know,tags,source_type,source_url,second_source_url,last_verified_at,flag_count,created_at'
 
 /** Calls an Edge Function, turning its error body into a readable message. */
 export async function callFunction<T>(name: string, body: object): Promise<T> {

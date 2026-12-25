@@ -140,7 +140,7 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
           </>
         )}
         <dt>Source</dt>
-        <dd>{SOURCES[l.source_type]}</dd>
+        <dd>{SOURCES[l.source_type]}{l.second_source_url && '. A second source agrees on the key facts.'}</dd>
       </dl>
       {l.flag_count > 0 && (
         <p className="notice">
@@ -157,6 +157,11 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
         {l.source_url && (
           <a className="text-button" href={l.source_url} target="_blank" rel="noreferrer">
             <ExternalLink size={16} /> Original source
+          </a>
+        )}
+        {l.second_source_url && (
+          <a className="text-button" href={l.second_source_url} target="_blank" rel="noreferrer">
+            <ExternalLink size={16} /> {l.type === 'event' ? 'Event page' : 'Second source'}
           </a>
         )}
       </div>
