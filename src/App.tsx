@@ -41,11 +41,14 @@ type Toast = { text: string; action?: { label: string; run: () => void } }
 
 const tabFromHash = (): Tab => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'resources'
 
+const PAGE = 20
+
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const [area, setArea] = useState<Area>(EVERYWHERE)
   const [tags, setTags] = useState<string[]>([])
   const [group, setGroup] = useState<Group | null>(null)
+  const [shown, setShown] = useState({ key: '', count: PAGE })
   const [eventFilters, setEventFilters] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState<Search | null>(null)
@@ -179,6 +182,9 @@ export default function App() {
       : l.type === 'resource' && matchesFilters(l, filters) && (!group || (group.categories as readonly string[]).includes(l.category)),
   )
   if (tab === 'events') feed.sort((a, b) => Date.parse(a.event_date!) - Date.parse(b.event_date!))
+  else feed.sort((a, b) => Number(!!b.second_source_url) - Number(!!a.second_source_url))
+  const feedKey = JSON.stringify([tab, area, tags, eventFilters, group?.label])
+  const visible = shown.key === feedKey ? shown.count : PAGE
 
   const askToSignIn = (reason: string) => setAuth({ reason })
   const card = (l: Listing, reason?: string) => (
@@ -302,7 +308,16 @@ export default function App() {
                   </div>
                 )}
                 <h2>{tab === 'events' ? 'Coming up nearby' : (group?.label ?? 'Verified resources')}</h2>
-                {!listings ? loading : feed.length ? feed.map((l) => card(l)) : (
+                {!listings ? loading : feed.length ? (
+                  <>
+                    {feed.slice(0, visible).map((l) => card(l))}
+                    {feed.length > visible && (
+                      <button type="button" className="button outline" onClick={() => setShown({ key: feedKey, count: visible + PAGE })}>
+                        Show more ({feed.length - visible} left)
+                      </button>
+                    )}
+                  </>
+                ) : (
                   <div className="empty">
                     <p>{filtered ? 'Nothing matches those filters right now.' : emptyGroup ? `No ${group!.label} listings yet. Know a good one?` : 'Nothing is listed yet.'}</p>
                     {filtered ? (

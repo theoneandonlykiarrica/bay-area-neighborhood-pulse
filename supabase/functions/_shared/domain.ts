@@ -192,3 +192,15 @@ export function keywordScore(l: Listing, words: string[]) {
     return sum + (title.includes(stem) ? 2 : 0) + (body.includes(stem) ? 1 : 0)
   }, 0)
 }
+
+/** Reads every row, because the database returns at most 1,000 per request. */
+export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>) {
+  const rows: T[] = []
+  for (;;) {
+    const { data, error } = await page(rows.length, rows.length + 999)
+    if (error) throw error
+    const got = data as T[]
+    rows.push(...got)
+    if (got.length < 1000) return rows
+  }
+}

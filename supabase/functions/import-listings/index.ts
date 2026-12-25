@@ -1,11 +1,18 @@
-import { type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
+import { CITIES, type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
 import { admin, PublicError, readJson, serve } from '../_shared/http.ts'
+import { type Branch, branchesFrom, LEGAL_OFFICES, legalOfficeFrom, type Park, parkFrom, type School, schoolFrom } from '../_shared/places.ts'
 import { eventFrom, healthCenterFrom, pageConfirms, parseCsvLine, providerFor, type CityEvent, type Provider, type Row } from '../_shared/sources.ts'
 
 const HRSA = 'https://data.hrsa.gov/DataDownload/DD_Files/Health_Center_Service_Delivery_and_LookAlike_Sites.csv'
 const NPI = 'https://npiregistry.cms.hhs.gov/api/'
 const EVENTS = 'https://data.sf.gov/resource/8i3s-ih2a.json'
 const NEIGHBORHOOD_SHAPES = 'https://data.sf.gov/resource/j2bu-swwd.json'
+const SCHOOLS = 'https://nces.ed.gov/opengis/rest/services/K12_School_Locations/EDGE_ADMINDATA_PUBLICSCH_2425/MapServer/1/query'
+const PARKS = 'https://data.sf.gov/resource/gtr9-ntp6.json?$limit=5000'
+const PARK_FACILITIES = 'https://data.sf.gov/resource/ib5c-xgwu.json?$select=property_id,facility_type&$limit=50000'
+const SJ_LIBRARIES = 'https://geo.sanjoseca.gov/server/rest/services/OPN/OPN_OpenDataService/MapServer/337/query'
+const SJ_LIBRARY_HOURS = 'https://www.sjpl.org/locations-table/'
+const LEGAL_AID = 'https://services3.arcgis.com/n7h3cEoHTyNCwjCf/arcgis/rest/services/LSC_offices_grantees_main_branch_(Public)/FeatureServer/0/query'
 const EVENT_DAYS = 7
 
 type Imported = Partial<Listing> & { external_id: string }
@@ -61,20 +68,30 @@ async function providersIn(zip: string) {
   return found
 }
 
-async function sfNeighborhood(row: Row) {
-  const [x, y] = ['X', 'Y'].map((k) => Number(row[`Geocoding Artifact Address Primary ${k} Coordinate`]))
+/** All matching rows of an ArcGIS layer. */
+async function arcgis<T>(layer: string, where: string, outFields: string): Promise<T[]> {
+  const query = new URLSearchParams({ f: 'json', where, outFields, returnGeometry: 'false' })
+  const { features, error, exceededTransferLimit } = await (await get(`${layer}?${query}`)).json()
+  if (error || exceededTransferLimit) throw new Error(`Incomplete answer from ${new URL(layer).host}`)
+  return features.map((f: { attributes: T }) => f.attributes)
+}
+
+async function sfNeighborhood(x: number, y: number) {
   if (!x || !y) return ''
   const query = new URLSearchParams({ $select: 'nhood', $where: `intersects(the_geom, 'POINT (${x} ${y})')` })
   const [match] = await (await get(`${NEIGHBORHOOD_SHAPES}?${query}`)).json()
   return match?.nhood ?? ''
 }
 
+const coordinates = (row: Row) =>
+  ['X', 'Y'].map((k) => Number(row[`Geocoding Artifact Address Primary ${k} Coordinate`])) as [number, number]
+
 async function healthCenters() {
   const rows = (await healthRows()).filter(healthCenterFrom)
   const zips = [...new Set(rows.map((r) => r['Site Postal Code'].slice(0, 5)))]
   const providers = new Map(await mapLimit(zips, 6, async (zip) => [zip, await providersIn(zip)] as const))
   return await mapLimit(rows, 6, async (row) => {
-    const listing = healthCenterFrom(row, row['Site City'].toLowerCase() === 'san francisco' ? await sfNeighborhood(row) : '')!
+    const listing = healthCenterFrom(row, row['Site City'].toLowerCase() === 'san francisco' ? await sfNeighborhood(...coordinates(row)) : '')!
     const match = providerFor(row, providers.get(row['Site Postal Code'].slice(0, 5)) ?? [])
     return { ...listing, second_source_url: match ? `https://npiregistry.cms.hhs.gov/provider-view/${match.number}` : null }
   })
@@ -98,9 +115,43 @@ async function libraryEvents(now: Date) {
   return checked.filter((l) => l !== null)
 }
 
+async function schools() {
+  const where = `LSTATE = 'CA' AND LCITY IN (${CITIES.map((c) => `'${c}'`).join(', ')})`
+  const rows = (await arcgis<School>(SCHOOLS, where, '*')).filter((s) => schoolFrom(s))
+  return await mapLimit(rows, 6, async (s) =>
+    schoolFrom(s, s.LCITY === 'San Francisco' ? await sfNeighborhood(Number(s.LONCOD), Number(s.LATCOD)) : '')!)
+}
+
+async function parks() {
+  const [properties, facilities]: [Park[], { property_id?: string; facility_type?: string }[]] =
+    await Promise.all([PARKS, PARK_FACILITIES].map(async (url) => (await get(url)).json())) as never
+  return properties
+    .map((p) => parkFrom(p, facilities.filter((f) => f.property_id === p.property_id).map((f) => f.facility_type ?? '')))
+    .filter((l) => l !== null)
+}
+
+async function sanJoseLibraries() {
+  const [page, city] = await Promise.all([
+    get(SJ_LIBRARY_HOURS).then((r) => r.text()),
+    arcgis<Branch>(SJ_LIBRARIES, "STATUS = 'Open'", 'NAME,FULLADDR,PHONE'),
+  ])
+  return branchesFrom(page, city)
+}
+
+async function legalAid() {
+  const records = await arcgis<Row>(LEGAL_AID, "State = 'CA' AND orgName = 'Bay Area Legal Aid'", 'recipOffID,address,ZIP')
+  const offices = await mapLimit(LEGAL_OFFICES, 3, async (o) =>
+    legalOfficeFrom(o, records.find((r) => r.recipOffID === o.id), await (await get(o.page)).text()))
+  return offices.filter((l) => l !== null)
+}
+
 const JOBS = {
   'health-centers': { prefix: 'hrsa:', atLeast: 100, run: healthCenters },
   'library-events': { prefix: 'our415:', atLeast: 1, run: libraryEvents },
+  schools: { prefix: 'nces:', atLeast: 300, run: schools },
+  parks: { prefix: 'sfparks:', atLeast: 100, run: parks },
+  'san-jose-libraries': { prefix: 'sjpl:', atLeast: 15, run: sanJoseLibraries },
+  'legal-aid': { prefix: 'lsc:', atLeast: 1, run: legalAid },
 }
 
 serve(async (req) => {
@@ -110,7 +161,7 @@ serve(async (req) => {
   if (!allowed) throw new PublicError(401, 'not_allowed', 'This import needs a valid token.')
   const { source } = await readJson(req, 1000)
   const job = JOBS[source as keyof typeof JOBS]
-  if (!job) throw new PublicError(400, 'bad_request', 'Choose health-centers or library-events.')
+  if (!job) throw new PublicError(400, 'bad_request', `Choose one of: ${Object.keys(JOBS).join(', ')}.`)
 
   const now = new Date()
   const rows: Imported[] = await job.run(now)

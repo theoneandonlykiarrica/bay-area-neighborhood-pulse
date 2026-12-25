@@ -1,6 +1,6 @@
 import type { User } from '@supabase/supabase-js'
 import { useCallback, useEffect, useState } from 'react'
-import type { Listing } from '../../supabase/functions/_shared/domain.ts'
+import { allRows, type Listing } from '../../supabase/functions/_shared/domain.ts'
 import { LISTING_COLUMNS, supabase } from './supabase.ts'
 
 const SAVED_KEY = 'np.saved'
@@ -32,12 +32,12 @@ export function useListings() {
   const [failed, setFailed] = useState(false)
   const load = useCallback(async () => {
     setFailed(false)
-    const { data, error } = await supabase
-      .from('active_listings')
-      .select(LISTING_COLUMNS)
-      .order('last_verified_at', { ascending: false })
-    if (error) setFailed(true)
-    else setListings(data as unknown as Listing[])
+    try {
+      setListings(await allRows<Listing>((from, to) =>
+        supabase.from('active_listings').select(LISTING_COLUMNS).order('last_verified_at', { ascending: false }).order('id').range(from, to)))
+    } catch {
+      setFailed(true)
+    }
   }, [])
   useEffect(() => {
     void load()

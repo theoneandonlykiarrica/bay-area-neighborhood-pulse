@@ -9,5 +9,5 @@ select cron.schedule('import-listings', '0 12 * * *', $$
     body := jsonb_build_object('source', source),
     timeout_milliseconds := 150000
   )
-  from unnest(array['health-centers', 'library-events']) as source;
+  from unnest(array['health-centers', 'library-events', 'schools', 'parks', 'san-jose-libraries', 'legal-aid']) as source;
 $$);

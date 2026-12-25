@@ -20,7 +20,7 @@ export type CityEvent = {
   site_phone?: string
   analysis_neighborhood?: string
 }
-type Found = Partial<Listing> & { external_id: string }
+export type Found = Partial<Listing> & { external_id: string }
 
 export function parseCsvLine(line: string) {
   return [...line.replace(/\r$/, '').matchAll(/(?:^|,)(?:"((?:[^"]|"")*)"|([^,]*))/g)]
@@ -28,7 +28,7 @@ export function parseCsvLine(line: string) {
 }
 
 /** The last 10 digits, ignoring any extension. */
-const digits = (s = '') => s.split(/ext|x/i)[0].replace(/\D/g, '').slice(-10)
+export const digits = (s = '') => s.split(/ext|x/i)[0].replace(/\D/g, '').slice(-10)
 const streetKey = (s: string) => s.toLowerCase().replace(/[^\w ]/g, ' ').split(/\s+/).filter(Boolean).slice(0, 2).join(' ')
 
 /** A registered provider at the same street address with the same phone number. */
@@ -49,14 +49,14 @@ const titleCase = (s: string) =>
     return ['of', 'the', 'and', 'for', 'de', 'la'].includes(lower) ? lower : lower[0].toUpperCase() + lower.slice(1)
   }).replace(/^./, (c) => c.toUpperCase())
 
-const SF_NAMES: Record<string, string> = {
+export const SF_NAMES: Record<string, string> = {
   'Bayview Hunters Point': 'Bayview',
   'South of Market': 'SOMA',
   'Sunset/Parkside': 'Sunset',
   'Inner Sunset': 'Sunset',
 }
 /** ZIP codes that sit in one of the neighborhoods people can pick. */
-const ZIP_NEIGHBORHOODS: Row = {
+export const ZIP_NEIGHBORHOODS: Row = {
   94601: 'Fruitvale', 94603: 'East Oakland', 94609: 'Temescal', 94612: 'Downtown', 94621: 'East Oakland',
   95112: 'Downtown', 95113: 'Downtown', 95116: 'East San Jose', 95121: 'Evergreen', 95122: 'East San Jose',
   95125: 'Willow Glen', 95127: 'Alum Rock', 95132: 'Berryessa', 95133: 'Berryessa', 95148: 'Evergreen',
@@ -98,7 +98,7 @@ export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
   }
 }
 
-const plain = (html = '') =>
+export const plain = (html = '') =>
   html.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&#0?39;|&rsquo;/g, "'").replace(/&quot;/g, '"').replace(/\s+/g, ' ').trim()
 
 function shorten(text: string, max: number) {
