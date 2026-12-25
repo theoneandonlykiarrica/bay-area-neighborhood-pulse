@@ -49,6 +49,10 @@ serve(async (req) => {
     ...cleanArea(body.city, body.neighborhood),
     tags: strings(body.tags).filter((t) => oneOf(FILTER_TAGS, t)),
   }
+  const chosenArea = {
+    ...(chosen.city && { city: chosen.city }),
+    ...(chosen.neighborhood && { neighborhood: chosen.neighborhood }),
+  }
   const eventFilters = strings(body.eventFilters).filter((t) => oneOf(EVENT_FILTERS, t))
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
@@ -69,7 +73,7 @@ Set a filter only when the request states or clearly implies it; otherwise use n
 "Open Now" applies only when they need it right now or today. "keywords" holds 3 to 10 lowercase words, including close synonyms (for example "laptop" also gives "wi-fi", "outlets", "workspace").`,
       query,
     ),
-    admin().from('active_listings').select('*').order('last_verified_at', { ascending: false }).limit(500)
+    admin().from('active_listings').select('*').match(chosenArea).order('last_verified_at', { ascending: false }).limit(500)
       .then(({ data, error }) => {
         if (error) throw error
         return data as Listing[]
