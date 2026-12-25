@@ -48,7 +48,8 @@ export default function App() {
   const [auth, setAuth] = useState<{ reason?: string } | null>(null)
   const [toast, setToast] = useState<Toast | null>(null)
   const [example, setExample] = useState(0)
-  const [past, setPast] = useState<Listing[]>([])
+  // Listings outside the loaded feed: saved events that ended, and search matches published since.
+  const [extra, setExtra] = useState<Listing[]>([])
   const searchRun = useRef(0)
 
   const { user, recovering, doneRecovering } = useUser()
@@ -86,17 +87,17 @@ export default function App() {
   // Saved events that already ended are no longer in the main feed.
   useEffect(() => {
     if (tab !== 'saved' || !listings) return
-    const known = new Set([...listings, ...past].map((l) => l.id))
+    const known = new Set([...listings, ...extra].map((l) => l.id))
     const missing = saved.filter((id) => !known.has(id))
     if (!missing.length) return
     let current = true
     void supabase.from('listings').select(LISTING_COLUMNS).in('id', missing).then(({ data }) => {
-      if (current && data?.length) setPast((prev) => [...prev, ...(data as unknown as Listing[])])
+      if (current && data?.length) setExtra((prev) => [...prev, ...(data as unknown as Listing[])])
     })
     return () => {
       current = false
     }
-  }, [tab, listings, past, saved])
+  }, [tab, listings, extra, saved])
 
   const filters: Filters = useMemo(
     () => ({ neighborhood, tags: tab === 'events' ? [] : tags }),
@@ -109,6 +110,7 @@ export default function App() {
     let next: Search
     try {
       const { results } = await callFunction<{ results: { listing: Listing; reason: string }[] }>('search-listings', { query: text, ...f, eventFilters: events })
+      setExtra((prev) => [...prev, ...results.map((r) => r.listing)])
       next = { query: text, status: 'ai', results: results.map((r) => ({ id: r.listing.id, reason: r.reason })) }
     } catch {
       const words = keywordsOf(text)
@@ -160,12 +162,12 @@ export default function App() {
   const change = useCallback(
     (id: string, update: Partial<Listing>) => {
       patch(id, update)
-      setPast((all) => all.map((l) => (l.id === id ? { ...l, ...update } : l)))
+      setExtra((all) => all.map((l) => (l.id === id ? { ...l, ...update } : l)))
     },
     [patch],
   )
 
-  const byId = new Map([...past, ...(listings ?? [])].map((l) => [l.id, l]))
+  const byId = new Map([...extra, ...(listings ?? [])].map((l) => [l.id, l]))
   const feed = (listings ?? []).filter((l) =>
     tab === 'events'
       ? l.type === 'event' && matchesFilters(l, filters) && matchesEventFilters(l, eventFilters)
