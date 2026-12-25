@@ -132,6 +132,21 @@ export function matchesFilters(l: Listing, f: Filters, now = new Date()) {
   return f.tags.every((t) => (t === OPEN_NOW ? isOpenNow(l, now) : t === 'Free' ? isFree(l) : l.tags.includes(t)))
 }
 
+export const EVENT_FILTERS = ['Today', 'This Weekend', 'Free', 'Workshops'] as const
+
+/** With any event filter on, only events match. Day filters widen each other. */
+export function matchesEventFilters(l: Listing, active: string[]) {
+  if (!active.length) return true
+  if (l.type !== 'event') return false
+  const days = [active.includes('Today') && isToday(l.event_date, l.event_end), active.includes('This Weekend') && isThisWeekend(l.event_date, l.event_end)]
+  const wantsDay = active.includes('Today') || active.includes('This Weekend')
+  return (
+    (!wantsDay || days.some(Boolean)) &&
+    (!active.includes('Free') || isFree(l)) &&
+    (!active.includes('Workshops') || l.category === 'Career & Workshops')
+  )
+}
+
 const STOP_WORDS = new Set(
   'a an and any are at for from i in is it me my near need of on or some that the there to want what where with now right'.split(' '),
 )

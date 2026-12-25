@@ -1,10 +1,12 @@
 import {
   CATEGORIES,
+  EVENT_FILTERS,
   FILTER_TAGS,
   isOpenNow,
   keywordsOf,
   keywordScore,
   type Listing,
+  matchesEventFilters,
   matchesFilters,
   NEIGHBORHOODS,
   sfParts,
@@ -44,6 +46,7 @@ serve(async (req) => {
     neighborhood: oneOf(NEIGHBORHOODS, body.neighborhood),
     tags: strings(body.tags).filter((t) => oneOf(FILTER_TAGS, t)),
   }
+  const eventFilters = strings(body.eventFilters).filter((t) => oneOf(EVENT_FILTERS, t))
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
   await useQuota(`search:${ip}`, 40)
@@ -79,7 +82,7 @@ Set a filter only when the request states or clearly implies it; otherwise use n
   // Filters the person tapped are strict. Ones the AI inferred only raise the score.
   const words = [...new Set([...keywordsOf(query), ...filters.keywords.flatMap(keywordsOf)])]
   const candidates = listings
-    .filter((l) => matchesFilters(l, chosen, now))
+    .filter((l) => matchesFilters(l, chosen, now) && matchesEventFilters(l, eventFilters))
     .map((l) => ({
       l,
       score: keywordScore(l, words) +

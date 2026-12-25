@@ -1,14 +1,13 @@
 import { ArrowRight, Bookmark, CalendarDays, HeartHandshake, LoaderCircle, PlusCircle, UserRound, X } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  EVENT_FILTERS,
   FILTER_TAGS,
   type Filters,
-  isFree,
-  isThisWeekend,
-  isToday,
   keywordScore,
   keywordsOf,
   type Listing,
+  matchesEventFilters,
   matchesFilters,
   NEIGHBORHOODS,
 } from '../supabase/functions/_shared/domain.ts'
@@ -27,7 +26,6 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
-const EVENT_FILTERS = ['Today', 'This Weekend', 'Free', 'Workshops'] as const
 const EXAMPLES = ['free Wi-Fi and quiet workspace', 'same-day food pantry', 'free weekend workshops']
 
 type Search = {
@@ -38,16 +36,6 @@ type Search = {
 type Toast = { text: string; action?: { label: string; run: () => void } }
 
 const tabFromHash = (): Tab => TABS.find((t) => `#${t.id}` === window.location.hash)?.id ?? 'resources'
-
-function matchesEventFilters(l: Listing, active: string[]) {
-  const days = [active.includes('Today') && isToday(l.event_date, l.event_end), active.includes('This Weekend') && isThisWeekend(l.event_date, l.event_end)]
-  const wantsDay = active.includes('Today') || active.includes('This Weekend')
-  return (
-    (!wantsDay || days.some(Boolean)) &&
-    (!active.includes('Free') || isFree(l)) &&
-    (!active.includes('Workshops') || l.category === 'Career & Workshops')
-  )
-}
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
@@ -115,12 +103,12 @@ export default function App() {
     [neighborhood, tab, tags],
   )
 
-  async function runSearch(text: string, f: Filters) {
+  async function runSearch(text: string, f: Filters, events = tab === 'events' ? eventFilters : []) {
     const run = ++searchRun.current
     setSearch({ query: text, status: 'loading', results: [] })
     let next: Search
     try {
-      const { results } = await callFunction<{ results: { listing: Listing; reason: string }[] }>('search-listings', { query: text, ...f })
+      const { results } = await callFunction<{ results: { listing: Listing; reason: string }[] }>('search-listings', { query: text, ...f, eventFilters: events })
       next = { query: text, status: 'ai', results: results.map((r) => ({ id: r.listing.id, reason: r.reason })) }
     } catch {
       const words = keywordsOf(text)
@@ -128,7 +116,7 @@ export default function App() {
         query: text,
         status: 'keywords',
         results: (listings ?? [])
-          .filter((l) => matchesFilters(l, f))
+          .filter((l) => matchesFilters(l, f) && matchesEventFilters(l, events))
           .map((l) => ({ id: l.id, score: keywordScore(l, words) }))
           .filter((r) => r.score > 0)
           .sort((a, b) => b.score - a.score)
@@ -152,6 +140,11 @@ export default function App() {
     setNeighborhood(next.neighborhood)
     if (tab !== 'events') setTags(next.tags)
     if (search) void runSearch(search.query, next)
+  }
+
+  function changeEventFilters(next: string[]) {
+    setEventFilters(next)
+    if (search) void runSearch(search.query, filters, next)
   }
 
   async function save(l: Listing) {
@@ -250,7 +243,7 @@ export default function App() {
                   type="button"
                   className="chip"
                   aria-pressed={activeChips.includes(c)}
-                  onClick={() => (tab === 'events' ? setEventFilters(flip(eventFilters, c)) : changeFilters({ ...filters, tags: flip(tags, c) }))}
+                  onClick={() => (tab === 'events' ? changeEventFilters(flip(eventFilters, c)) : changeFilters({ ...filters, tags: flip(tags, c) }))}
                 >
                   {c}
                 </button>
@@ -271,9 +264,7 @@ export default function App() {
                   <SearchResults
                     cards={search.results.flatMap((r) => {
                       const l = byId.get(r.id)
-                      return l && (tab !== 'events' || !eventFilters.length || (l.type === 'event' && matchesEventFilters(l, eventFilters)))
-                        ? [card(l, r.reason)]
-                        : []
+                      return l ? [card(l, r.reason)] : []
                     })}
                     onClear={clearSearch}
                   />
