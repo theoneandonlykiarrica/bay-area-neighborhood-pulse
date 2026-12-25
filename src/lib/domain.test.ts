@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
-import { calendarFile, freshness } from './format.ts'
+import { calendarFile, eventWhen, freshness } from './format.ts'
 
 const base: Listing = {
   id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', neighborhood: 'Mission',
@@ -74,6 +74,12 @@ it('says Added until a neighbor confirms the listing', () => {
   const now = at('2026-12-27T12:00')
   expect(freshness(base, now).label).toBe('Verified 3 days ago')
   expect(freshness({ ...base, created_at: base.last_verified_at }, now).label).toBe('Added 3 days ago')
+})
+
+it('shows the end date of multi-day events only', () => {
+  const when = (end: string) => eventWhen({ ...base, type: 'event', event_date: sfLocalToIso('2026-12-25T21:00'), event_end: sfLocalToIso(end) })
+  expect(when('2026-12-26T01:00')).toBe('Friday, Dec 25, 9 PM–1 AM')
+  expect(when('2026-12-27T16:00')).toBe('Friday, Dec 25, 9 PM – Sunday, Dec 27, 4 PM')
 })
 
 it('escapes calendar text', () => {

@@ -22,9 +22,14 @@ export function eventWhen(l: Listing) {
   if (!l.event_date) return ''
   const time = { hour: 'numeric', minute: '2-digit', timeZone: SF } as const
   const start = new Date(l.event_date)
-  const day = start.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: SF })
+  const dayOf = (d: Date) => d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: SF })
+  const day = dayOf(start)
   const clock = (d: Date) => d.toLocaleTimeString('en-US', time).replace(':00', '')
-  return `${day}, ${clock(start)}${l.event_end ? `–${clock(new Date(l.event_end))}` : ''}`
+  if (!l.event_end) return `${day}, ${clock(start)}`
+  const end = new Date(l.event_end)
+  const overnight = +end - +start < DAY_MS / 2
+  if (overnight || sfParts(start).date === sfParts(end).date) return `${day}, ${clock(start)}–${clock(end)}`
+  return `${day}, ${clock(start)} – ${dayOf(end)}, ${clock(end)}`
 }
 
 export function dateBlock(iso: string) {
