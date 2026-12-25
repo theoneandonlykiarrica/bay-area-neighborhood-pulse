@@ -6,6 +6,7 @@ import {
   type Listing,
   NEIGHBORHOODS,
   sfLocalToIso,
+  sfTimeExists,
   STORED_TAGS,
 } from '../../supabase/functions/_shared/domain.ts'
 import { callFunction, LISTING_COLUMNS, supabase } from '../lib/supabase.ts'
@@ -66,6 +67,7 @@ async function shrinkPhoto(file: File) {
 
 function problemWith(d: Draft) {
   if (d.type === 'event') {
+    if ([d.start, d.end].some((t) => t && !sfTimeExists(t))) return "That time doesn't exist because clocks spring forward then. Pick another time."
     const start = sfLocalToIso(d.start)
     if (Date.parse(d.end ? sfLocalToIso(d.end) : start) < Date.now()) return 'That event date has already passed.'
     if (d.end && sfLocalToIso(d.end) <= start) return 'The event has to end after it starts.'

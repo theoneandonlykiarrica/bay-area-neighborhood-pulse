@@ -76,6 +76,12 @@ export function sfLocalToIso(local: string): string {
   return new Date(guess).toISOString()
 }
 
+/** False for the hour San Francisco clocks skip in spring. */
+export function sfTimeExists(local: string) {
+  const p = sfParts(new Date(sfLocalToIso(local)))
+  return `${p.date}T${p.time}` === local.slice(0, 16)
+}
+
 export function isOpenNow(l: Pick<Listing, 'type' | 'hours' | 'tags' | 'event_date' | 'event_end'>, now = new Date()) {
   if (l.type === 'event') {
     return !!l.event_date && !!l.event_end && Date.parse(l.event_date) <= +now && +now < Date.parse(l.event_end)

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso,
+  isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
 import { calendarFile, freshness } from './format.ts'
 
@@ -16,6 +16,11 @@ describe('San Francisco time', () => {
   it('converts wall time in winter and summer', () => {
     expect(sfLocalToIso('2026-12-24T18:00')).toBe('2026-12-25T02:00:00.000Z')
     expect(sfLocalToIso('2026-07-01T18:00')).toBe('2026-07-02T01:00:00.000Z')
+  })
+  it('spots times skipped by the spring clock change', () => {
+    expect(sfTimeExists('2027-03-14T01:59')).toBe(true)
+    expect(sfTimeExists('2027-03-14T02:30')).toBe(false)
+    expect(sfTimeExists('2027-03-14T03:00')).toBe(true)
   })
   it('uses the San Francisco day for today and the weekend', () => {
     const thursday = at('2026-12-24T17:30')
