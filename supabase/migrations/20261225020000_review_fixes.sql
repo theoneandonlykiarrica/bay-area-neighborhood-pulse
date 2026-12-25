@@ -26,3 +26,18 @@ alter table public.listings
     (event_date is null or event_date between '2000-01-01 00:00+00' and '2100-01-01 00:00+00')
     and (event_end is null or event_end between '2000-01-01 00:00+00' and '2100-01-01 00:00+00')
   );
+
+-- Finds the flag even if midnight passed or the guest signed in before sending the note.
+create or replace function public.add_flag_note(p_listing uuid, p_device uuid, p_note text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.listing_reports set note = left(trim(p_note), 500)
+  where id = (
+    select id from public.listing_reports
+    where listing_id = p_listing and kind = 'flagged'
+      and reporter in (auth.uid(), p_device)
+      and created_at > now() - interval '2 days'
+    order by created_at desc limit 1
+  );
+  if not found then raise exception 'No recent flag to add a note to'; end if;
+end $$;
