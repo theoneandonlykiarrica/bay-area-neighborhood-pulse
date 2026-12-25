@@ -2,7 +2,7 @@
 
 A mobile-first directory of San Francisco Bay Area community resources and neighborhood events. React and Vite in front; Supabase for the database, sign-in and Edge Functions.
 
-The listings in `supabase/seed.sql` are fictional samples. Replace them before sharing the app with the public.
+The listings in `supabase/seed.sql` are fictional samples for local development only. Never load them into the hosted project.
 
 ## Run locally
 
@@ -23,7 +23,7 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
 
 ```sh
 npx supabase link --project-ref <ref>
-npx supabase db push --include-seed
+npx supabase db push
 npx supabase secrets set OPEN_ROUTER_API_KEY=...   # LLM_MODEL is optional, default qwen/qwen4-35b-a3b
 npx supabase functions deploy
 ```
