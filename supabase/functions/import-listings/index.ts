@@ -122,9 +122,9 @@ serve(async (req) => {
     { onConflict: 'external_id' },
   )
   if (error) throw error
-  const { error: cleanupError, count } = await db.from('listings').delete({ count: 'exact' })
+  const { error: hideError, count } = await db.from('listings').update({ imported_at: null }, { count: 'exact' })
     .like('external_id', `${job.prefix}%`).lt('imported_at', checkedAt)
     .or(`type.eq.resource,event_date.gt.${checkedAt}`)
-  if (cleanupError) throw cleanupError
-  return { imported: rows.length, double_checked: rows.filter((r) => r.second_source_url).length, removed: count }
+  if (hideError) throw hideError
+  return { imported: rows.length, double_checked: rows.filter((r) => r.second_source_url).length, hidden: count }
 })
