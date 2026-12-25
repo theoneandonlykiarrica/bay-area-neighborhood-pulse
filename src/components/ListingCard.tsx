@@ -13,6 +13,12 @@ export type CardProps = {
   onChange: (id: string, change: Partial<Listing>) => void
 }
 
+const SOURCES: Record<Listing['source_type'], string> = {
+  official_dataset: 'Official data',
+  scraped: 'Collected from the web',
+  community_submitted: 'Shared by the community',
+}
+
 function Status({ listing: l }: { listing: Listing }) {
   const fresh = freshness(l)
   const badge = isExpired(l)
@@ -85,6 +91,7 @@ export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?:
       <Tags listing={l} />
       <div className="know">
         <h4>What to know</h4>
+        {l.eligibility && <p>{l.eligibility}</p>}
         <ul>
           {l.what_to_know.map((w) => <li key={w}>{w}</li>)}
         </ul>
@@ -116,6 +123,12 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
         </dd>
         <dt>Cost</dt>
         <dd>{l.cost}</dd>
+        {l.eligibility && (
+          <>
+            <dt>Who can come</dt>
+            <dd>{l.eligibility}</dd>
+          </>
+        )}
         <dt>What to know</dt>
         <dd>
           <ul>{l.what_to_know.map((w) => <li key={w}>{w}</li>)}</ul>
@@ -126,6 +139,8 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
             <dd>{l.tags.join(', ')}</dd>
           </>
         )}
+        <dt>Source</dt>
+        <dd>{SOURCES[l.source_type]}</dd>
       </dl>
       {l.flag_count > 0 && (
         <p className="notice">

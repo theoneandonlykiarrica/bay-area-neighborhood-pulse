@@ -20,6 +20,7 @@ type Extracted = {
   address: string
   transit_note: string
   cost: string
+  eligibility: string
   schedule_text: string
   hours: HoursRow[]
   event_start_local: string | null
@@ -41,7 +42,8 @@ const blank = {
   hours: [] as HoursRow[],
   start: '',
   end: '',
-  who: '',
+  eligibility: '',
+  bring: '',
   rules: '',
   tags: [] as string[],
   source_url: '',
@@ -129,7 +131,8 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         hours: x.hours,
         start: x.event_start_local ?? '',
         end: x.event_end_local ?? '',
-        who: x.what_to_know[0] ?? '',
+        eligibility: x.eligibility,
+        bring: x.what_to_know[0] ?? '',
         rules: x.what_to_know[1] ?? '',
         tags: x.tags,
         source_url: x.source_url ?? '',
@@ -159,11 +162,12 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         address: d.address.trim(),
         transit_note: d.transit_note.trim(),
         cost: d.cost.trim(),
+        eligibility: d.eligibility.trim(),
         schedule_text: d.schedule_text.trim(),
         hours: !event && d.hours.length ? d.hours : null,
         event_date: event ? sfLocalToIso(d.start) : null,
         event_end: event && d.end ? sfLocalToIso(d.end) : null,
-        what_to_know: [d.who.trim(), d.rules.trim()],
+        what_to_know: [d.bring.trim(), d.rules.trim()],
         tags: d.tags,
         source_url: d.source_url.trim() || null,
       })
@@ -274,8 +278,9 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
           </fieldset>
         )}
         <Field label="Schedule in words"><input required maxLength={300} placeholder="Mon–Fri, 9 AM–5 PM" value={d.schedule_text} onChange={(e) => set({ schedule_text: e.target.value })} /></Field>
-        <Field label="Who can come?"><textarea required rows={2} maxLength={280} placeholder="Open to everyone; no ID required." value={d.who} onChange={(e) => set({ who: e.target.value })} /></Field>
-        <Field label="Any rules or tips?"><textarea required rows={2} maxLength={280} placeholder="Arrive before noon and bring a bag." value={d.rules} onChange={(e) => set({ rules: e.target.value })} /></Field>
+        <Field label="Who can come?"><input required maxLength={200} placeholder="Open to all; no ID required" value={d.eligibility} onChange={(e) => set({ eligibility: e.target.value })} /></Field>
+        <Field label="What should people bring or know?"><textarea required rows={2} maxLength={280} placeholder="Bring a bag for groceries." value={d.bring} onChange={(e) => set({ bring: e.target.value })} /></Field>
+        <Field label="Any rules or insider tips?"><textarea required rows={2} maxLength={280} placeholder="Walk-ins welcome; arrive before noon." value={d.rules} onChange={(e) => set({ rules: e.target.value })} /></Field>
         <fieldset>
           <legend>Tags</legend>
           <div className="wrap">

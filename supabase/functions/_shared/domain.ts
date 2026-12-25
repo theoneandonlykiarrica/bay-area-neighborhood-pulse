@@ -1,10 +1,20 @@
 export const CATEGORIES = [
   'Food & Essentials',
+  'Food Banks',
   'Workspaces & Wi-Fi',
   'Career & Workshops',
   'Health & Wellness',
+  'Hospitals & Clinics',
   'Family Support',
+  'Schools & Youth',
   'Community Gatherings',
+  'Parks & Outdoors',
+  'Libraries & Museums',
+  'Churches & Faith',
+  'Legal Aid & Attorneys',
+  'Tax Services & Offices',
+  'City & State Services',
+  'Nonprofits',
 ] as const
 
 export const NEIGHBORHOODS = [
@@ -19,7 +29,7 @@ export const NEIGHBORHOODS = [
 export const OPEN_NOW = 'Open Now'
 export const MAX_HOURS_ROWS = 50
 /** Tags a listing stores. "Open Now" is worked out from its hours instead. */
-export const STORED_TAGS = ['Free', 'Walk-Ins Welcome', 'Family-Friendly', 'Transit Accessible'] as const
+export const STORED_TAGS = ['Free', 'Walk-Ins Welcome', 'Family-Friendly', 'Transit Accessible', 'No ID Needed'] as const
 export const FILTER_TAGS = [OPEN_NOW, ...STORED_TAGS] as const
 
 export type HoursRow = { days: number[]; open: string; close: string }
@@ -33,12 +43,14 @@ export type Listing = {
   address: string
   transit_note: string
   cost: string
+  eligibility: string
   schedule_text: string
   hours: HoursRow[] | null
   event_date: string | null
   event_end: string | null
   what_to_know: string[]
   tags: string[]
+  source_type: 'official_dataset' | 'scraped' | 'community_submitted'
   source_url: string | null
   last_verified_at: string
   flag_count: number
@@ -158,7 +170,7 @@ export function keywordsOf(text: string) {
 
 export function keywordScore(l: Listing, words: string[]) {
   const title = l.title.toLowerCase()
-  const body = [l.category, l.neighborhood, l.cost, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
+  const body = [l.category, l.neighborhood, l.cost, l.eligibility, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
     .join(' ')
     .toLowerCase()
   return words.reduce((sum, w) => {
