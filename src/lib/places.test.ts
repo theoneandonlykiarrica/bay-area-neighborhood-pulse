@@ -23,6 +23,7 @@ it('tells West Oakland from Chinatown, which share a ZIP code', () => {
 it('lists a park once, with what the city records there', () => {
   expect(parkFrom(park, ["Children's Play Area", 'Road'])).toMatchObject({ tags: ['Family-Friendly'], what_to_know: ['City records list: playground.', expect.any(String)] })
   expect(parkFrom({ ...park, city: 'Pacifica' }, [])).toBeNull()
+  expect(parkFrom({ ...park, property_name: 'Golden Gate Park - Section 1' }, ['Soccer Field'])?.what_to_know?.[0]).toMatch(/sports field.*exact spot/)
   expect(parkFrom({ ...park, property_name: 'Golden Gate Park - Section 2' }, [])).toBeNull()
 })
 

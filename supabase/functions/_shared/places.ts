@@ -87,7 +87,7 @@ export function parkFrom(p: Park, facilities: string[]): Found | null {
     eligibility: '',
     schedule_text: 'Check posted hours',
     what_to_know: [
-      has.length ? `City records list: ${has.join(', ')}.` : `Listed by the city as a ${p.propertytype.toLowerCase()}.`,
+      has.length ? `City records list: ${has.join(', ')}.${parkName(p) === p.property_name ? '' : ' These are spread across a large park, so look up the exact spot before you go.'}` : `Listed by the city as a ${p.propertytype.toLowerCase()}.`,
       'Run by San Francisco Recreation and Parks. Some features may need a reservation or fee.',
     ],
     tags: has.includes('playground') ? ['Family-Friendly'] : [],
