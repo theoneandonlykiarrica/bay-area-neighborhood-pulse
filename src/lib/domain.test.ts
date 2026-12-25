@@ -98,5 +98,8 @@ it('formats phone numbers and addresses for cards', () => {
   expect(phoneLink('311')).toEqual({ label: '311', href: 'tel:311' })
   expect(shortAddress({ ...base, address: '2900 16th St, San Francisco, CA 94103' })).toBe('2900 16th St, Mission, San Francisco')
   expect(shortAddress({ ...base, city: 'Oakland', neighborhood: '', address: '1 San Francisco St' })).toBe('1 San Francisco St, Oakland')
+  const noComma = { ...base, city: 'Oakland', neighborhood: '', address: '10 Main St Oakland, CA 94601' }
+  expect(fullAddress(noComma)).toBe(noComma.address)
+  expect(shortAddress(noComma)).toBe('10 Main St, Oakland')
   expect(fullAddress(base)).toBe('Mission, San Francisco, CA')
 })
