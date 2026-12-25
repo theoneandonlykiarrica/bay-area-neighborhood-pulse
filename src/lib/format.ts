@@ -38,10 +38,11 @@ export function dateBlock(iso: string) {
 }
 
 export function phoneLink(phone: string) {
-  const [main, ext] = phone.split('x').map((p) => p.replace(/\D/g, ''))
+  const parts = phone.split(/ext|x/i)
+  const [main, ext] = parts.map((p) => p.replace(/\D/g, ''))
   const local = main.replace(/^1(?=\d{10}$)/, '')
   const us = local.length === 10 && !/^\s*\+(?!1)/.test(phone)
-  const label = us ? `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}` : phone.split('x')[0].trim()
+  const label = us ? `(${local.slice(0, 3)}) ${local.slice(3, 6)}-${local.slice(6)}` : parts[0].trim()
   const number = us ? `+1${local}` : phone.trim().startsWith('+') ? `+${main}` : main
   return { label: ext ? `${label} ext. ${ext}` : label, href: `tel:${number}${ext ? `;ext=${ext}` : ''}` }
 }
