@@ -20,6 +20,7 @@ it('imports only sites the public can visit', () => {
   expect(healthCenterFrom(site, 'South of Market')).toMatchObject({ title: 'Silver Avenue Health Center', neighborhood: 'SOMA', address: '1525 Silver Ave, San Francisco, CA 94134' })
   expect(healthCenterFrom({ ...site, 'Health Center Location Type Description': 'Mobile' })).toBeNull()
   expect(healthCenterFrom({ ...site, 'Site City': 'Fresno' })).toBeNull()
+  expect(healthCenterFrom({ ...site, 'BPHC Assigned Number': 'BPS-H80-001843' })).toBeNull()
 })
 
 it('needs both the street and the phone to match a provider', () => {

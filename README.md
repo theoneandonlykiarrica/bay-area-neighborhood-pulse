@@ -24,9 +24,11 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
 ```sh
 npx supabase link --project-ref <ref>
 npx supabase db push --include-seed
-npx supabase secrets set LLM_API_KEY=... LLM_MODEL=...   # LLM_BASE_URL too, unless using OpenAI
+npx supabase secrets set OPEN_ROUTER_API_KEY=...   # LLM_MODEL is optional, default qwen/qwen4-35b-a3b
 npx supabase functions deploy
 ```
+
+To use another OpenAI-compatible provider, leave out `OPEN_ROUTER_API_KEY` and set `LLM_API_KEY`, `LLM_MODEL` and, unless it's OpenAI, `LLM_BASE_URL`.
 
 Real listings come from the `import-listings` function: health centers from HRSA, checked against the national provider registry, and San Francisco Public Library events from DataSF, checked against each event's page. Listings both sources agree on show as Double-checked; the rest show as Official source. To refresh them daily, replace `<ref>` in `supabase/schedule_import.sql` and run it once in the SQL editor.
 

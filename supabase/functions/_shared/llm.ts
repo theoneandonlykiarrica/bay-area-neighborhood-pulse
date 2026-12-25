@@ -2,12 +2,29 @@ import { PublicError } from './http.ts'
 
 type Part = { type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }
 
+/** LLM_* secrets pick any OpenAI-compatible provider. OPEN_ROUTER_API_KEY alone is enough for OpenRouter. */
+function provider() {
+  const model = Deno.env.get('LLM_MODEL')
+  const openRouter = Deno.env.get('OPEN_ROUTER_API_KEY')
+  if (openRouter) {
+    return {
+      key: openRouter,
+      model: model ?? 'qwen/qwen4-35b-a3b',
+      base: 'https://openrouter.ai/api/v1',
+      // Fast hosts that honor the JSON schema and don't keep or train on what people type.
+      options: { reasoning: { effort: 'low' }, provider: { sort: 'throughput', require_parameters: true, data_collection: 'deny' } },
+    }
+  }
+  return { key: Deno.env.get('LLM_API_KEY'), model, base: Deno.env.get('LLM_BASE_URL') ?? 'https://api.openai.com/v1' }
+}
+
 /** Calls any OpenAI-compatible chat API and returns JSON matching the schema. */
 export async function askForJson<T>(name: string, schema: object, system: string, user: string | Part[]): Promise<T> {
-  const key = Deno.env.get('LLM_API_KEY')
-  const model = Deno.env.get('LLM_MODEL')
-  const base = Deno.env.get('LLM_BASE_URL') ?? 'https://api.openai.com/v1'
-  if (!key || !model) throw new PublicError(503, 'ai_unavailable', 'AI is not set up yet.')
+  const { key, model, base, options } = provider()
+  if (!key || !model) {
+    console.error('Missing AI secrets:', [!key && 'key', !model && 'model'].filter(Boolean).join(', '))
+    throw new PublicError(503, 'ai_unavailable', 'AI is not set up yet.')
+  }
 
   let res: Response
   try {
@@ -15,6 +32,7 @@ export async function askForJson<T>(name: string, schema: object, system: string
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        ...options,
         model,
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
         response_format: { type: 'json_schema', json_schema: { name, strict: true, schema } },

@@ -64,12 +64,17 @@ const ZIP_NEIGHBORHOODS: Row = {
   94708: 'North Berkeley', 94709: 'North Berkeley', 94710: 'West Berkeley',
 }
 
+/** Sites held back until their federal record is corrected. */
+const HELD = new Set([
+  'BPS-H80-001843', // Indian Health Center WIC, San Jose: area code 406 is Montana; its other sites use 408.
+])
+
 /** Null for sites the public can't simply visit, such as mobile units, school clinics and shelters. */
 export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
   const city = CITIES.find((c) => c.toLowerCase() === row['Site City'].toLowerCase())
   const name = titleCase(row['Site Name'])
   if (
-    !city || row['Site State Abbreviation'] !== 'CA' || row['Site Status Description'] !== 'Active' ||
+    !city || HELD.has(row['BPHC Assigned Number']) || row['Site State Abbreviation'] !== 'CA' || row['Site Status Description'] !== 'Active' ||
     row['Health Center Location Type Description'] !== 'Permanent' ||
     /school/i.test(row['Health Center Service Delivery Site Location Setting Description']) ||
     /school|residence|shelter|navigation|education|admin/i.test(name) ||
