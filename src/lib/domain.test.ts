@@ -84,6 +84,7 @@ it('shows the end date of multi-day events only', () => {
 
 it('escapes calendar text', () => {
   const ics = calendarFile({ ...base, type: 'event', title: 'Soup, bread; more', event_date: sfLocalToIso('2026-12-24T18:00') })
+  expect(ics).toContain('DESCRIPTION:Open to all\\nNo ID\\nBring a bag')
   expect(ics).toContain('SUMMARY:Soup\\, bread\\; more')
   expect(ics).toContain('DTSTART:20261225T020000Z')
 })

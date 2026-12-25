@@ -50,7 +50,7 @@ export function calendarFile(l: Listing) {
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Neighborhood Pulse//EN', 'BEGIN:VEVENT',
     `UID:${l.id}@neighborhood-pulse`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
-    `SUMMARY:${esc(l.title)}`, `LOCATION:${esc(l.address || l.neighborhood)}`, `DESCRIPTION:${esc(l.what_to_know.join(' '))}`,
+    `SUMMARY:${esc(l.title)}`, `LOCATION:${esc(l.address || l.neighborhood)}`, `DESCRIPTION:${esc([l.eligibility, ...l.what_to_know].filter(Boolean).join('\n'))}`,
     'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(l.title)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n')
