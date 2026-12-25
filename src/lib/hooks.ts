@@ -4,16 +4,6 @@ import type { Listing } from '../../supabase/functions/_shared/domain.ts'
 import { LISTING_COLUMNS, supabase } from './supabase.ts'
 
 const SAVED_KEY = 'np.saved'
-const DEVICE_KEY = 'np.device'
-
-export function deviceId() {
-  let id = localStorage.getItem(DEVICE_KEY)
-  if (!id) {
-    id = crypto.randomUUID()
-    localStorage.setItem(DEVICE_KEY, id)
-  }
-  return id
-}
 
 function localSaved(): string[] {
   try {

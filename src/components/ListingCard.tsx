@@ -7,6 +7,8 @@ import { Sheet } from './Sheet.tsx'
 export type CardProps = {
   listing: Listing
   saved: boolean
+  signedIn: boolean
+  askToSignIn: (reason: string) => void
   onSave: (l: Listing) => void
   onChange: (id: string, change: Partial<Listing>) => void
 }
@@ -89,7 +91,7 @@ export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?:
         {l.type === 'resource' && l.schedule_text && <p className="hours">{l.schedule_text}</p>}
       </div>
       <Actions {...props} />
-      <Accuracy listing={l} onChange={props.onChange} />
+      <Accuracy listing={l} signedIn={props.signedIn} askToSignIn={props.askToSignIn} onChange={props.onChange} />
     </article>
   )
 }
@@ -143,7 +145,7 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
           </a>
         )}
       </div>
-      <Accuracy listing={l} onChange={props.onChange} />
+      <Accuracy listing={l} signedIn={props.signedIn} askToSignIn={props.askToSignIn} onChange={props.onChange} />
     </Sheet>
   )
 }

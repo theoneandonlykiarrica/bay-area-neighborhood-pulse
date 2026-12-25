@@ -175,8 +175,9 @@ export default function App() {
   )
   if (tab === 'events') feed.sort((a, b) => Date.parse(a.event_date!) - Date.parse(b.event_date!))
 
+  const askToSignIn = (reason: string) => setAuth({ reason })
   const card = (l: Listing, reason?: string) => (
-    <ListingCard key={l.id} listing={l} reason={reason} saved={saved.includes(l.id)} onSave={save} onChange={change} onOpen={() => setOpenId(l.id)} />
+    <ListingCard key={l.id} listing={l} reason={reason} saved={saved.includes(l.id)} signedIn={!!user} askToSignIn={askToSignIn} onSave={save} onChange={change} onOpen={() => setOpenId(l.id)} />
   )
   const open = openId ? byId.get(openId) : undefined
   const browsing = tab === 'resources' || tab === 'events'
@@ -314,7 +315,7 @@ export default function App() {
       <div hidden={tab !== 'submit'}>
         <SubmitTab
           signedIn={!!user}
-          askToSignIn={(reason) => setAuth({ reason })}
+          askToSignIn={askToSignIn}
           onPublished={(l) => {
             add(l)
             window.location.hash = l.type === 'event' ? '#events' : '#resources'
@@ -346,7 +347,7 @@ export default function App() {
         )}
       </div>
 
-      {open && <DetailSheet listing={open} saved={saved.includes(open.id)} onSave={save} onChange={change} onClose={() => setOpenId(null)} />}
+      {open && <DetailSheet listing={open} saved={saved.includes(open.id)} signedIn={!!user} askToSignIn={askToSignIn} onSave={save} onChange={change} onClose={() => setOpenId(null)} />}
       {recovering ? (
         <AuthSheet key="reset" initial="reset" onClose={doneRecovering} />
       ) : (

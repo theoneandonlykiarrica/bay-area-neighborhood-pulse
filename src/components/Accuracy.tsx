@@ -1,19 +1,26 @@
 import { Check, Flag } from 'lucide-react'
 import { useState } from 'react'
 import type { Listing } from '../../supabase/functions/_shared/domain.ts'
-import { deviceId } from '../lib/hooks.ts'
 import { supabase } from '../lib/supabase.ts'
 
 type Step = 'ask' | 'verified' | 'note' | 'flagged'
 
-export function Accuracy({ listing, onChange }: { listing: Listing; onChange: (id: string, change: Partial<Listing>) => void }) {
+type Props = {
+  listing: Listing
+  signedIn: boolean
+  askToSignIn: (reason: string) => void
+  onChange: (id: string, change: Partial<Listing>) => void
+}
+
+export function Accuracy({ listing, signedIn, askToSignIn, onChange }: Props) {
   const [step, setStep] = useState<Step>('ask')
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
-  const who = { p_listing: listing.id, p_device: deviceId() }
+  const target = { p_listing: listing.id }
 
   async function run(action: () => PromiseLike<{ error: unknown }>, next: Step) {
+    if (!signedIn) return askToSignIn('Sign in to confirm or flag a listing. It keeps these reports trustworthy.')
     setBusy(true)
     setError(false)
     const { error } = await action()
@@ -23,17 +30,17 @@ export function Accuracy({ listing, onChange }: { listing: Listing; onChange: (i
   }
   const verify = () =>
     run(async () => {
-      const res = await supabase.rpc('verify_listing', who)
+      const res = await supabase.rpc('verify_listing', target)
       if (!res.error) onChange(listing.id, { last_verified_at: res.data })
       return res
     }, 'verified')
   const flag = () =>
     run(async () => {
-      const res = await supabase.rpc('flag_listing', who)
+      const res = await supabase.rpc('flag_listing', target)
       if (!res.error) onChange(listing.id, { flag_count: res.data })
       return res
     }, 'note')
-  const sendNote = () => run(() => supabase.rpc('add_flag_note', { ...who, p_note: note }), 'flagged')
+  const sendNote = () => run(() => supabase.rpc('add_flag_note', { ...target, p_note: note }), 'flagged')
 
   return (
     <div className="accuracy" aria-live="polite">
