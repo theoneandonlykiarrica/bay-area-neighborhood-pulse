@@ -103,7 +103,10 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
       <Tags listing={l} />
       <dl>
         <dt>When</dt>
-        <dd>{l.type === 'event' ? eventWhen(l) : l.schedule_text || 'Hours not listed'}</dd>
+        <dd>
+          {l.type === 'event' ? eventWhen(l) : l.schedule_text || 'Hours not listed'}
+          {l.type === 'event' && l.schedule_text && <small>{l.schedule_text}</small>}
+        </dd>
         <dt>Where</dt>
         <dd>
           {[l.address, l.neighborhood].filter(Boolean).join(' · ')}
