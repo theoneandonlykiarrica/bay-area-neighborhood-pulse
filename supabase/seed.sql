@@ -69,4 +69,6 @@ from dates d cross join lateral (values
 ) as v(id, type, title, category, neighborhood, address, transit_note, cost, schedule_text,
   hours, starts, ends, what_to_know, tags, verified_ago, eligibility, phone)
 on conflict (id) do update set
+  category = excluded.category, what_to_know = excluded.what_to_know, tags = excluded.tags,
+  eligibility = excluded.eligibility, phone = excluded.phone,
   event_date = excluded.event_date, event_end = excluded.event_end, last_verified_at = excluded.last_verified_at;
