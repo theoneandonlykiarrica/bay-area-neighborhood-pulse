@@ -1,6 +1,6 @@
 import { Bookmark, CalendarPlus, ChevronRight, Clock, ExternalLink, MapPin, Navigation, Phone, Ticket } from 'lucide-react'
 import { isExpired, isFree, isOpenNow, isToday, type Listing } from '../../supabase/functions/_shared/domain.ts'
-import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, phoneLink, shortAddress } from '../lib/format.ts'
+import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from '../lib/format.ts'
 import { Accuracy } from './Accuracy.tsx'
 import { Sheet } from './Sheet.tsx'
 
@@ -112,7 +112,7 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
         </dd>
         <dt>Where</dt>
         <dd>
-          {[l.address, l.neighborhood].filter(Boolean).join(' · ')}
+          {fullAddress(l)}
           {l.transit_note && <small>{l.transit_note}</small>}
         </dd>
         {phone && (

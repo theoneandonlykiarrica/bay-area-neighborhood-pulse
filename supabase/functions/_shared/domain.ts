@@ -17,14 +17,22 @@ export const CATEGORIES = [
   'Nonprofits',
 ] as const
 
-export const NEIGHBORHOODS = [
-  'Mission',
-  'Bayview',
-  'SOMA',
-  'Sunset',
-  'Tenderloin',
-  'Western Addition',
-] as const
+/** Cities covered, each with the neighborhoods people can pick. The database also checks the city names. */
+export const AREAS: Record<string, readonly string[]> = {
+  'San Francisco': ['Mission', 'Bayview', 'SOMA', 'Sunset', 'Tenderloin', 'Western Addition'],
+  Oakland: ['Downtown', 'Chinatown', 'West Oakland', 'East Oakland', 'Fruitvale', 'Temescal'],
+  'San Jose': ['Downtown', 'East San Jose', 'Alum Rock', 'Berryessa', 'Evergreen', 'Willow Glen'],
+  Berkeley: ['Downtown', 'North Berkeley', 'South Berkeley', 'West Berkeley'],
+}
+export const CITIES = Object.keys(AREAS)
+export const NEIGHBORHOODS = [...new Set(Object.values(AREAS).flat())]
+
+/** Keeps a city and neighborhood only when they are covered and belong together. */
+export function cleanArea(city: unknown, neighborhood: unknown): Area {
+  const known = CITIES.includes(city as string) ? (city as string) : null
+  const inCity = known && AREAS[known].includes(neighborhood as string)
+  return { city: known, neighborhood: inCity ? (neighborhood as string) : null }
+}
 
 export const OPEN_NOW = 'Open Now'
 export const MAX_HOURS_ROWS = 50
@@ -40,6 +48,7 @@ export type Listing = {
   type: 'resource' | 'event'
   title: string
   category: string
+  city: string
   neighborhood: string
   address: string
   phone: string
@@ -59,7 +68,8 @@ export type Listing = {
   created_at: string
 }
 
-export type Filters = { neighborhood: string | null; tags: string[] }
+export type Area = { city: string | null; neighborhood: string | null }
+export type Filters = Area & { tags: string[] }
 
 const SF = 'America/Los_Angeles'
 const DAY_MS = 86_400_000
@@ -143,6 +153,7 @@ export function isFree(l: Pick<Listing, 'cost' | 'tags'>) {
 }
 
 export function matchesFilters(l: Listing, f: Filters, now = new Date()) {
+  if (f.city && l.city !== f.city) return false
   if (f.neighborhood && l.neighborhood !== f.neighborhood) return false
   return f.tags.every((t) => (t === OPEN_NOW ? isOpenNow(l, now) : t === 'Free' ? isFree(l) : l.tags.includes(t)))
 }
@@ -172,7 +183,7 @@ export function keywordsOf(text: string) {
 
 export function keywordScore(l: Listing, words: string[]) {
   const title = l.title.toLowerCase()
-  const body = [l.category, l.neighborhood, l.cost, l.eligibility, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
+  const body = [l.category, l.city, l.neighborhood, l.cost, l.eligibility, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
     .join(' ')
     .toLowerCase()
   return words.reduce((sum, w) => {

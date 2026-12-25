@@ -47,14 +47,21 @@ export function phoneLink(phone: string) {
   return { label: ext ? `${label} ext. ${ext}` : label, href: `tel:${number}${ext ? `;ext=${ext}` : ''}` }
 }
 
-/** Street and neighborhood, without the city, state and ZIP every listing shares. */
+/** Street, neighborhood and city, without the state and ZIP. */
 export function shortAddress(l: Listing) {
-  const street = l.address.replace(/,\s*San Francisco(,?\s*CA)?(\s+\d{5}(-\d{4})?)?$/i, '')
-  return [street, l.neighborhood].filter(Boolean).join(', ')
+  const tail = new RegExp(`,\\s*${l.city}(,?\\s*CA)?(\\s+\\d{5}(-\\d{4})?)?$`, 'i')
+  return [l.address.replace(tail, ''), l.neighborhood, l.city].filter(Boolean).join(', ')
+}
+
+/** The address as given, with the city and state added when it leaves them out. */
+export function fullAddress(l: Listing) {
+  return new RegExp(`,\\s*${l.city}\\b`, 'i').test(l.address)
+    ? l.address
+    : [l.address, l.neighborhood, `${l.city}, CA`].filter(Boolean).join(', ')
 }
 
 export function directionsUrl(l: Listing) {
-  const place = /san francisco/i.test(l.address) ? l.address : `${l.address || l.title}, ${l.neighborhood}, San Francisco, CA`
+  const place = l.address ? fullAddress(l) : `${l.title}, ${fullAddress(l)}`
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`
 }
 
@@ -66,7 +73,7 @@ export function calendarFile(l: Listing) {
   return [
     'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Neighborhood Pulse//EN', 'BEGIN:VEVENT',
     `UID:${l.id}@neighborhood-pulse`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
-    `SUMMARY:${esc(l.title)}`, `LOCATION:${esc(l.address || l.neighborhood)}`, `DESCRIPTION:${esc([l.eligibility, ...l.what_to_know].filter(Boolean).join('\n'))}`,
+    `SUMMARY:${esc(l.title)}`, `LOCATION:${esc(fullAddress(l))}`, `DESCRIPTION:${esc([l.eligibility, ...l.what_to_know].filter(Boolean).join('\n'))}`,
     'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(l.title)}`, 'END:VALARM',
     'END:VEVENT', 'END:VCALENDAR', '',
   ].join('\r\n')

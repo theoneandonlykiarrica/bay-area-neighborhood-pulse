@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
+  cleanArea, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
-import { calendarFile, eventWhen, freshness, phoneLink, shortAddress } from './format.ts'
+import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from './format.ts'
 
 const base: Listing = {
-  id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', neighborhood: 'Mission',
+  id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', city: 'San Francisco', neighborhood: 'Mission',
   address: '', phone: '', transit_note: '', cost: 'Free', eligibility: 'Open to all', schedule_text: '', hours: null, event_date: null, event_end: null,
   what_to_know: ['No ID', 'Bring a bag'], tags: ['Free'], source_type: 'community_submitted', source_url: null,
   last_verified_at: '2026-12-24T20:00:00Z', flag_count: 0, created_at: '2026-12-01T20:00:00Z',
@@ -60,9 +60,11 @@ it('keeps a running event and drops an ended one', () => {
 })
 
 it('combines neighborhood and tag filters', () => {
-  expect(matchesFilters(base, { neighborhood: 'Mission', tags: ['Free'] })).toBe(true)
-  expect(matchesFilters(base, { neighborhood: 'Sunset', tags: ['Free'] })).toBe(false)
-  expect(matchesFilters(base, { neighborhood: null, tags: ['Family-Friendly'] })).toBe(false)
+  expect(matchesFilters(base, { city: 'San Francisco', neighborhood: 'Mission', tags: ['Free'] })).toBe(true)
+  expect(matchesFilters(base, { city: 'San Francisco', neighborhood: 'Sunset', tags: ['Free'] })).toBe(false)
+  expect(matchesFilters(base, { city: null, neighborhood: null, tags: ['Family-Friendly'] })).toBe(false)
+  expect(matchesFilters(base, { city: 'Oakland', neighborhood: null, tags: [] })).toBe(false)
+  expect(cleanArea('Oakland', 'Mission')).toEqual({ city: 'Oakland', neighborhood: null })
 })
 
 it('scores keyword matches and ignores filler words', () => {
@@ -94,6 +96,7 @@ it('formats phone numbers and addresses for cards', () => {
   expect(phoneLink('+47 22 00 00 00')).toEqual({ label: '+47 22 00 00 00', href: 'tel:+4722000000' })
   expect(phoneLink('415-555-0101 ext. 12')).toEqual(phoneLink('415-555-0101 x12'))
   expect(phoneLink('311')).toEqual({ label: '311', href: 'tel:311' })
-  expect(shortAddress({ ...base, address: '2900 16th St, San Francisco, CA 94103' })).toBe('2900 16th St, Mission')
-  expect(shortAddress(base)).toBe('Mission')
+  expect(shortAddress({ ...base, address: '2900 16th St, San Francisco, CA 94103' })).toBe('2900 16th St, Mission, San Francisco')
+  expect(shortAddress({ ...base, city: 'Oakland', neighborhood: '', address: '1 San Francisco St' })).toBe('1 San Francisco St, Oakland')
+  expect(fullAddress(base)).toBe('Mission, San Francisco, CA')
 })

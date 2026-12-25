@@ -1,6 +1,8 @@
 import { ArrowRight, Bookmark, CalendarDays, HeartHandshake, LoaderCircle, PlusCircle, UserRound, X } from 'lucide-react'
 import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  type Area,
+  AREAS,
   EVENT_FILTERS,
   FILTER_TAGS,
   type Filters,
@@ -9,7 +11,6 @@ import {
   type Listing,
   matchesEventFilters,
   matchesFilters,
-  NEIGHBORHOODS,
 } from '../supabase/functions/_shared/domain.ts'
 import { AuthSheet } from './components/AuthSheet.tsx'
 import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
@@ -26,6 +27,8 @@ const TABS = [
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
+const EVERYWHERE: Area = { city: null, neighborhood: null }
+
 const EXAMPLES = ['free Wi-Fi and quiet workspace', 'same-day food pantry', 'free weekend workshops']
 
 type Search = {
@@ -39,7 +42,7 @@ const tabFromHash = (): Tab => TABS.find((t) => `#${t.id}` === window.location.h
 
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
-  const [neighborhood, setNeighborhood] = useState<string | null>(null)
+  const [area, setArea] = useState<Area>(EVERYWHERE)
   const [tags, setTags] = useState<string[]>([])
   const [eventFilters, setEventFilters] = useState<string[]>([])
   const [query, setQuery] = useState('')
@@ -100,8 +103,8 @@ export default function App() {
   }, [tab, listings, extra, saved])
 
   const filters: Filters = useMemo(
-    () => ({ neighborhood, tags: tab === 'events' ? [] : tags }),
-    [neighborhood, tab, tags],
+    () => ({ ...area, tags: tab === 'events' ? [] : tags }),
+    [area, tab, tags],
   )
 
   async function runSearch(text: string, f: Filters, events = tab === 'events' ? eventFilters : []) {
@@ -139,7 +142,7 @@ export default function App() {
   }
 
   function changeFilters(next: Filters) {
-    setNeighborhood(next.neighborhood)
+    setArea({ city: next.city, neighborhood: next.neighborhood })
     if (tab !== 'events') setTags(next.tags)
     if (search) void runSearch(search.query, next)
   }
@@ -232,13 +235,22 @@ export default function App() {
             </form>
             <div className="chips" key={tab}>
               <select
-                aria-label="Neighborhood"
+                aria-label="City or neighborhood"
                 className="chip"
-                value={neighborhood ?? ''}
-                onChange={(e) => changeFilters({ ...filters, neighborhood: e.target.value || null })}
+                value={JSON.stringify(area)}
+                onChange={(e) => changeFilters({ ...filters, ...(JSON.parse(e.target.value) as Area) })}
               >
-                <option value="">All SF</option>
-                {NEIGHBORHOODS.map((n) => <option key={n}>{n}</option>)}
+                <option value={JSON.stringify(EVERYWHERE)}>All Bay Area</option>
+                {Object.entries(AREAS).map(([city, neighborhoods]) => (
+                  <optgroup key={city} label={city}>
+                    <option value={JSON.stringify({ city, neighborhood: null })}>All {city}</option>
+                    {neighborhoods.map((neighborhood) => (
+                      <option key={neighborhood} value={JSON.stringify({ city, neighborhood })}>
+                        {neighborhood === 'Downtown' ? `Downtown ${city}` : neighborhood}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
               </select>
               {chips.map((c) => (
                 <button
@@ -278,9 +290,9 @@ export default function App() {
                 <h2>{tab === 'events' ? 'Coming up nearby' : 'Verified resources'}</h2>
                 {!listings ? loading : feed.length ? feed.map((l) => card(l)) : (
                   <div className="empty">
-                    <p>{activeChips.length || neighborhood ? 'Nothing matches those filters right now.' : 'Nothing is listed yet.'}</p>
-                    {activeChips.length || neighborhood ? (
-                      <button type="button" className="button outline" onClick={() => { setNeighborhood(null); setTags([]); setEventFilters([]) }}>Clear filters</button>
+                    <p>{activeChips.length || area.city ? 'Nothing matches those filters right now.' : 'Nothing is listed yet.'}</p>
+                    {activeChips.length || area.city ? (
+                      <button type="button" className="button outline" onClick={() => { setArea(EVERYWHERE); setTags([]); setEventFilters([]) }}>Clear filters</button>
                     ) : (
                       <a className="button" href="#submit">Add the first one</a>
                     )}
@@ -319,7 +331,7 @@ export default function App() {
           onPublished={(l) => {
             add(l)
             window.location.hash = l.type === 'event' ? '#events' : '#resources'
-            setNeighborhood(null)
+            setArea(EVERYWHERE)
             setTags([])
             setEventFilters([])
             setToast({ text: 'Published. Thank you for sharing it.', action: { label: 'View', run: () => setOpenId(l.id) } })

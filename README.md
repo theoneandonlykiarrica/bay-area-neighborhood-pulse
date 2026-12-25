@@ -1,6 +1,6 @@
 # Neighborhood Pulse
 
-A mobile-first directory of San Francisco community resources and neighborhood events. React and Vite in front; Supabase for the database, sign-in and Edge Functions.
+A mobile-first directory of San Francisco Bay Area community resources and neighborhood events. React and Vite in front; Supabase for the database, sign-in and Edge Functions.
 
 The listings in `supabase/seed.sql` are fictional samples. Replace them before sharing the app with the public.
 

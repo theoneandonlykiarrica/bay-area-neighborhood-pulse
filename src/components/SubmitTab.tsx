@@ -1,11 +1,13 @@
 import { Camera, Sparkles, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import {
+  AREAS,
   CATEGORIES,
+  CITIES,
   type HoursRow,
   type Listing,
-  MAX_HOURS_ROWS, PHONE_PATTERN,
-  NEIGHBORHOODS,
+  MAX_HOURS_ROWS,
+  PHONE_PATTERN,
   sfLocalToIso,
   sfTimeExists,
   STORED_TAGS,
@@ -16,6 +18,7 @@ type Extracted = {
   type: 'resource' | 'event'
   title: string
   category: string | null
+  city: string | null
   neighborhood: string | null
   address: string
   phone: string
@@ -35,6 +38,7 @@ const blank = {
   type: 'resource' as 'resource' | 'event',
   title: '',
   category: '',
+  city: '',
   neighborhood: '',
   address: '',
   phone: '',
@@ -125,6 +129,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         type: x.type,
         title: x.title,
         category: x.category ?? '',
+        city: x.city ?? '',
         neighborhood: x.neighborhood ?? '',
         address: x.address,
         phone: x.phone,
@@ -161,6 +166,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         type: d.type,
         title: d.title.trim(),
         category: d.category,
+        city: d.city,
         neighborhood: d.neighborhood,
         address: d.address.trim(),
         phone: d.phone.trim(),
@@ -233,17 +239,23 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
           ))}
         </fieldset>
         <Field label="Name"><input required minLength={3} maxLength={140} value={d.title} onChange={(e) => set({ title: e.target.value })} /></Field>
+        <Field label="Category">
+          <select required value={d.category} onChange={(e) => set({ category: e.target.value })}>
+            <option value="" disabled>Choose one</option>
+            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </Field>
         <div className="pair">
-          <Field label="Category">
-            <select required value={d.category} onChange={(e) => set({ category: e.target.value })}>
+          <Field label="City">
+            <select required value={d.city} onChange={(e) => set({ city: e.target.value, neighborhood: '' })}>
               <option value="" disabled>Choose one</option>
-              {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+              {CITIES.map((c) => <option key={c}>{c}</option>)}
             </select>
           </Field>
-          <Field label="Neighborhood">
-            <select required value={d.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })}>
-              <option value="" disabled>Choose one</option>
-              {[...NEIGHBORHOODS, 'Other SF'].map((n) => <option key={n}>{n}</option>)}
+          <Field label="Neighborhood (optional)">
+            <select disabled={!d.city} value={d.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })}>
+              <option value="">Not listed</option>
+              {(AREAS[d.city] ?? []).map((n) => <option key={n}>{n}</option>)}
             </select>
           </Field>
         </div>
