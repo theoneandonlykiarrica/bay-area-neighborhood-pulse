@@ -91,6 +91,7 @@ it('escapes calendar text', () => {
 
 it('formats phone numbers and addresses for cards', () => {
   expect(phoneLink('+1 415.555.0101 x12')).toEqual({ label: '(415) 555-0101 ext. 12', href: 'tel:+14155550101;ext=12' })
+  expect(phoneLink('+47 22 00 00 00')).toEqual({ label: '+47 22 00 00 00', href: 'tel:+4722000000' })
   expect(phoneLink('311')).toEqual({ label: '311', href: 'tel:311' })
   expect(shortAddress({ ...base, address: '2900 16th St, San Francisco, CA 94103' })).toBe('2900 16th St, Mission')
   expect(shortAddress(base)).toBe('Mission')
