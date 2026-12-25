@@ -4,6 +4,7 @@ import {
   CATEGORIES,
   type HoursRow,
   type Listing,
+  MAX_HOURS_ROWS,
   NEIGHBORHOODS,
   sfLocalToIso,
   sfTimeExists,
@@ -267,7 +268,9 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
                 </div>
               </div>
             ))}
-            <button type="button" className="text-button" onClick={() => set({ hours: [...d.hours, { days: [1, 2, 3, 4, 5], open: '09:00', close: '17:00' }] })}>Add hours</button>
+            {d.hours.length < MAX_HOURS_ROWS && (
+              <button type="button" className="text-button" onClick={() => set({ hours: [...d.hours, { days: [1, 2, 3, 4, 5], open: '09:00', close: '17:00' }] })}>Add hours</button>
+            )}
           </fieldset>
         )}
         <Field label="Schedule in words"><input required maxLength={300} placeholder="Mon–Fri, 9 AM–5 PM" value={d.schedule_text} onChange={(e) => set({ schedule_text: e.target.value })} /></Field>

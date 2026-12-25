@@ -17,6 +17,7 @@ export const NEIGHBORHOODS = [
 ] as const
 
 export const OPEN_NOW = 'Open Now'
+export const MAX_HOURS_ROWS = 50
 /** Tags a listing stores. "Open Now" is worked out from its hours instead. */
 export const STORED_TAGS = ['Free', 'Walk-Ins Welcome', 'Family-Friendly', 'Transit Accessible'] as const
 export const FILTER_TAGS = [OPEN_NOW, ...STORED_TAGS] as const
