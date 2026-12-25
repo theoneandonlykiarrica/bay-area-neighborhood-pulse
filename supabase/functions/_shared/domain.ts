@@ -1,0 +1,137 @@
+export const CATEGORIES = [
+  'Food & Essentials',
+  'Workspaces & Wi-Fi',
+  'Career & Workshops',
+  'Health & Wellness',
+  'Family Support',
+  'Community Gatherings',
+] as const
+
+export const NEIGHBORHOODS = [
+  'Mission',
+  'Bayview',
+  'SOMA',
+  'Sunset',
+  'Tenderloin',
+  'Western Addition',
+] as const
+
+export const OPEN_NOW = 'Open Now'
+/** Tags a listing stores. "Open Now" is worked out from its hours instead. */
+export const STORED_TAGS = ['Free', 'Walk-Ins Welcome', 'Family-Friendly', 'Transit Accessible'] as const
+export const FILTER_TAGS = [OPEN_NOW, ...STORED_TAGS] as const
+
+export type HoursRow = { days: number[]; open: string; close: string }
+
+export type Listing = {
+  id: string
+  type: 'resource' | 'event'
+  title: string
+  category: string
+  neighborhood: string
+  address: string
+  transit_note: string
+  cost: string
+  schedule_text: string
+  hours: HoursRow[] | null
+  event_date: string | null
+  event_end: string | null
+  what_to_know: string[]
+  tags: string[]
+  source_url: string | null
+  last_verified_at: string
+  flag_count: number
+  created_at: string
+}
+
+export type Filters = { neighborhood: string | null; tags: string[] }
+
+const SF = 'America/Los_Angeles'
+const DAY_MS = 86_400_000
+const partsFormat = new Intl.DateTimeFormat('en-CA', {
+  timeZone: SF,
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+})
+
+/** San Francisco calendar date, clock time and weekday (0 = Sunday) for an instant. */
+export function sfParts(at: Date) {
+  const p = Object.fromEntries(partsFormat.formatToParts(at).map((x) => [x.type, x.value]))
+  const date = `${p.year}-${p.month}-${p.day}`
+  return { date, time: `${p.hour}:${p.minute}`, weekday: new Date(`${date}T00:00:00Z`).getUTCDay() }
+}
+
+/** Converts "YYYY-MM-DDTHH:mm" San Francisco wall time to an ISO instant. */
+export function sfLocalToIso(local: string): string {
+  const asUtc = Date.parse(`${local.slice(0, 16)}:00Z`)
+  let guess = asUtc
+  for (let i = 0; i < 2; i++) {
+    const p = sfParts(new Date(guess))
+    guess += asUtc - Date.parse(`${p.date}T${p.time}:00Z`)
+  }
+  return new Date(guess).toISOString()
+}
+
+export function isOpenNow(l: Pick<Listing, 'type' | 'hours' | 'tags' | 'event_date' | 'event_end'>, now = new Date()) {
+  if (l.type === 'event') {
+    return !!l.event_date && !!l.event_end && Date.parse(l.event_date) <= +now && +now < Date.parse(l.event_end)
+  }
+  if (!l.hours) return l.tags.includes(OPEN_NOW)
+  const { time, weekday } = sfParts(now)
+  const yesterday = (weekday + 6) % 7
+  return l.hours.some(({ days, open, close }) =>
+    close > open
+      ? days.includes(weekday) && time >= open && time < close
+      : (days.includes(weekday) && time >= open) || (days.includes(yesterday) && time < close),
+  )
+}
+
+export function isExpired(l: Pick<Listing, 'type' | 'event_date' | 'event_end'>, now = new Date()) {
+  const end = l.event_end ?? l.event_date
+  return l.type === 'event' && !!end && Date.parse(end) < +now
+}
+
+export function isToday(iso: string | null, now = new Date()) {
+  return !!iso && sfParts(new Date(iso)).date === sfParts(now).date
+}
+
+export function isThisWeekend(iso: string | null, now = new Date()) {
+  if (!iso) return false
+  const today = sfParts(now)
+  const start = Date.parse(today.date)
+  const saturday = today.weekday === 0 ? start - DAY_MS : start + (6 - today.weekday) * DAY_MS
+  const day = Date.parse(sfParts(new Date(iso)).date)
+  return day === saturday || day === saturday + DAY_MS
+}
+
+export function isFree(l: Pick<Listing, 'cost' | 'tags'>) {
+  return l.tags.includes('Free') || /^free\b/i.test(l.cost)
+}
+
+export function matchesFilters(l: Listing, f: Filters, now = new Date()) {
+  if (f.neighborhood && l.neighborhood !== f.neighborhood) return false
+  return f.tags.every((t) => (t === OPEN_NOW ? isOpenNow(l, now) : t === 'Free' ? isFree(l) : l.tags.includes(t)))
+}
+
+const STOP_WORDS = new Set(
+  'a an and any are at for from i in is it me my near need of on or some that the there to want what where with now right'.split(' '),
+)
+
+export function keywordsOf(text: string) {
+  return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}-]+/gu) ?? [])].filter((w) => w.length > 1 && !STOP_WORDS.has(w))
+}
+
+export function keywordScore(l: Listing, words: string[]) {
+  const title = l.title.toLowerCase()
+  const body = [l.category, l.neighborhood, l.cost, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
+    .join(' ')
+    .toLowerCase()
+  return words.reduce((sum, w) => {
+    const stem = w.length > 4 ? w.replace(/s$/, '') : w
+    return sum + (title.includes(stem) ? 2 : 0) + (body.includes(stem) ? 1 : 0)
+  }, 0)
+}

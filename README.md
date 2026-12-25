@@ -1,2 +1,33 @@
-# neighborhood-pulse
-Verified community resources and neighborhood events for San Francisco locals.
+# Neighborhood Pulse
+
+A mobile-first directory of San Francisco community resources and neighborhood events. React and Vite in front; Supabase for the database, sign-in and Edge Functions.
+
+The listings in `supabase/seed.sql` are fictional samples. Replace them before sharing the app with the public.
+
+## Run locally
+
+Needs Node 24 and Docker.
+
+```sh
+npm install
+npx supabase start                                     # database, auth and seed data
+cp supabase/functions/.env.example supabase/functions/.env   # add your AI key and model
+npx supabase functions serve
+cp .env.example .env.local                             # add the publishable key from `npx supabase status`
+npm run dev
+```
+
+Checks: `npm test`, `npm run lint`, `npm run build`.
+
+## Deploy
+
+```sh
+npx supabase link --project-ref <ref>
+npx supabase db push --include-seed
+npx supabase secrets set LLM_API_KEY=... LLM_MODEL=...   # LLM_BASE_URL too, unless using OpenAI
+npx supabase functions deploy
+```
+
+Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
+
+The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.

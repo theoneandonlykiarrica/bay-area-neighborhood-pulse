@@ -1,0 +1,59 @@
+import { type Listing, sfParts } from '../../supabase/functions/_shared/domain.ts'
+
+const SF = 'America/Los_Angeles'
+const DAY_MS = 86_400_000
+
+function daysAgo(iso: string, now = new Date()) {
+  return Math.max(0, Math.round((Date.parse(sfParts(now).date) - Date.parse(sfParts(new Date(iso)).date)) / DAY_MS))
+}
+
+function ago(days: number) {
+  return days === 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`
+}
+
+/** Listings nobody has confirmed since they were posted say "Added", not "Verified". */
+export function freshness(l: Listing, now = new Date()) {
+  const days = daysAgo(l.last_verified_at, now)
+  if (l.last_verified_at === l.created_at) return { tone: 'new', label: `Added ${ago(days)}` }
+  return { tone: days > 30 ? 'stale' : 'fresh', label: `Verified ${ago(days)}` }
+}
+
+export function eventWhen(l: Listing) {
+  if (!l.event_date) return ''
+  const time = { hour: 'numeric', minute: '2-digit', timeZone: SF } as const
+  const start = new Date(l.event_date)
+  const day = start.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', timeZone: SF })
+  const clock = (d: Date) => d.toLocaleTimeString('en-US', time).replace(':00', '')
+  return `${day}, ${clock(start)}${l.event_end ? `–${clock(new Date(l.event_end))}` : ''}`
+}
+
+export function dateBlock(iso: string) {
+  const part = (o: Intl.DateTimeFormatOptions) => new Date(iso).toLocaleDateString('en-US', { ...o, timeZone: SF })
+  return { weekday: part({ weekday: 'short' }), day: part({ day: 'numeric' }), month: part({ month: 'short' }) }
+}
+
+export function directionsUrl(l: Listing) {
+  const place = /san francisco/i.test(l.address) ? l.address : `${l.address || l.title}, ${l.neighborhood}, San Francisco, CA`
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`
+}
+
+export function calendarFile(l: Listing) {
+  const stamp = (d: Date) => d.toISOString().replace(/[-:]|\.\d{3}/g, '')
+  const esc = (s: string) => s.replace(/[\\;,]/g, '\\$&').replace(/\r?\n/g, '\\n')
+  const start = new Date(l.event_date!)
+  const end = l.event_end ? new Date(l.event_end) : new Date(+start + 2 * 3_600_000)
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Neighborhood Pulse//EN', 'BEGIN:VEVENT',
+    `UID:${l.id}@neighborhood-pulse`, `DTSTAMP:${stamp(new Date())}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${esc(l.title)}`, `LOCATION:${esc(l.address || l.neighborhood)}`, `DESCRIPTION:${esc(l.what_to_know.join(' '))}`,
+    'BEGIN:VALARM', 'TRIGGER:-PT2H', 'ACTION:DISPLAY', `DESCRIPTION:${esc(l.title)}`, 'END:VALARM',
+    'END:VEVENT', 'END:VCALENDAR', '',
+  ].join('\r\n')
+}
+
+export function downloadCalendar(l: Listing) {
+  const url = URL.createObjectURL(new Blob([calendarFile(l)], { type: 'text/calendar' }))
+  const a = Object.assign(document.createElement('a'), { href: url, download: 'event.ics' })
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

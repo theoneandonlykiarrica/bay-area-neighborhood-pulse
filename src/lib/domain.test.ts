@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest'
+import {
+  isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso,
+} from '../../supabase/functions/_shared/domain.ts'
+import { calendarFile, freshness } from './format.ts'
+
+const base: Listing = {
+  id: '1', type: 'resource', title: 'Mission Pantry', category: 'Food & Essentials', neighborhood: 'Mission',
+  address: '', transit_note: '', cost: 'Free', schedule_text: '', hours: null, event_date: null, event_end: null,
+  what_to_know: ['No ID', 'Bring a bag'], tags: ['Free'], source_url: null,
+  last_verified_at: '2026-12-24T20:00:00Z', flag_count: 0, created_at: '2026-12-01T20:00:00Z',
+}
+const at = (local: string) => new Date(sfLocalToIso(local))
+
+describe('San Francisco time', () => {
+  it('converts wall time in winter and summer', () => {
+    expect(sfLocalToIso('2026-12-24T18:00')).toBe('2026-12-25T02:00:00.000Z')
+    expect(sfLocalToIso('2026-07-01T18:00')).toBe('2026-07-02T01:00:00.000Z')
+  })
+  it('uses the San Francisco day for today and the weekend', () => {
+    const thursday = at('2026-12-24T17:30')
+    expect(isToday(sfLocalToIso('2026-12-24T23:00'), thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-26T00:30'), thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-27T23:30'), thursday)).toBe(true)
+    expect(isThisWeekend(sfLocalToIso('2026-12-28T00:30'), thursday)).toBe(false)
+    expect(isThisWeekend(sfLocalToIso('2026-12-26T10:00'), at('2026-12-27T09:00'))).toBe(true)
+  })
+})
+
+describe('open now', () => {
+  const l = { ...base, hours: [{ days: [4], open: '09:00', close: '17:00' }] }
+  it('follows opening hours, not a stored tag', () => {
+    expect(isOpenNow(l, at('2026-12-24T16:59'))).toBe(true)
+    expect(isOpenNow({ ...l, tags: ['Open Now'] }, at('2026-12-24T17:00'))).toBe(false)
+  })
+  it('handles hours that run past midnight', () => {
+    const late = { ...base, hours: [{ days: [4], open: '20:00', close: '02:00' }] }
+    expect(isOpenNow(late, at('2026-12-25T01:00'))).toBe(true)
+    expect(isOpenNow(late, at('2026-12-24T01:00'))).toBe(false)
+  })
+})
+
+it('keeps a running event and drops an ended one', () => {
+  const e = { ...base, type: 'event' as const, event_date: sfLocalToIso('2026-12-24T10:00'), event_end: sfLocalToIso('2026-12-24T12:00') }
+  expect(isExpired(e, at('2026-12-24T11:00'))).toBe(false)
+  expect(isExpired(e, at('2026-12-24T12:01'))).toBe(true)
+})
+
+it('combines neighborhood and tag filters', () => {
+  expect(matchesFilters(base, { neighborhood: 'Mission', tags: ['Free'] })).toBe(true)
+  expect(matchesFilters(base, { neighborhood: 'Sunset', tags: ['Free'] })).toBe(false)
+  expect(matchesFilters(base, { neighborhood: null, tags: ['Family-Friendly'] })).toBe(false)
+})
+
+it('scores keyword matches and ignores filler words', () => {
+  expect(keywordsOf('I need a food pantry')).toEqual(['food', 'pantry'])
+  expect(keywordScore(base, ['pantry'])).toBeGreaterThan(keywordScore(base, ['workshop']))
+})
+
+it('says Added until a neighbor confirms the listing', () => {
+  const now = at('2026-12-27T12:00')
+  expect(freshness(base, now).label).toBe('Verified 3 days ago')
+  expect(freshness({ ...base, created_at: base.last_verified_at }, now).label).toBe('Added 3 days ago')
+})
+
+it('escapes calendar text', () => {
+  const ics = calendarFile({ ...base, type: 'event', title: 'Soup, bread; more', event_date: sfLocalToIso('2026-12-24T18:00') })
+  expect(ics).toContain('SUMMARY:Soup\\, bread\\; more')
+  expect(ics).toContain('DTSTART:20261225T020000Z')
+})
