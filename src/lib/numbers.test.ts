@@ -16,5 +16,7 @@ it('finds numbers for what people type', () => {
   expect(numbersFor('police non-emergency')).toEqual([])
   expect(numbersFor('non-emergency poison control')[0].name).toBe('Poison Control')
   expect(numbersFor('non-emergency mental health support')[0].phone).toBe('988')
+  expect(numbersFor('1 (800) 222-1222').map((n) => n.name)).toEqual(['Poison Control'])
+  expect(numbersFor('food near 911 Main Street').map((n) => n.phone)).toContain('211')
   expect(numbersFor('yoga class')).toEqual([])
 })

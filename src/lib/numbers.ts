@@ -72,7 +72,8 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
 
 /** Numbers whose name, note or extra words share a whole word with the search, best match first. */
 export function numbersFor(query: string, limit = 3) {
-  const dialed = query.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '')
+  // Only when the search is just a number, so street addresses don't count.
+  const dialed = query.replace(/\b(call|dial|text|phone|number|hotline|lifeline)\b/gi, '').replace(/[\s()+.-]/g, '').replace(/^1(?=\d{10}$)/, '')
   const exact = KEY_NUMBERS.flatMap((g) => g.numbers).filter((n) => dialed && n.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '') === dialed)
   if (exact.length) return exact
   const stem = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
