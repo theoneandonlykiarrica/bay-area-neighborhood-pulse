@@ -1,4 +1,4 @@
-import { CITIES, type Listing, sfLocalToIso } from './domain.ts'
+import { cityNamed, type Listing, sfLocalToIso } from './domain.ts'
 
 export type Row = Record<string, string>
 export type Provider = {
@@ -37,8 +37,8 @@ export function providerFor(row: Row, providers: Provider[]) {
   if (phone.length !== 10) return undefined
   return providers.find((p) => p.addresses.some((a) =>
     a.address_purpose === 'LOCATION' &&
-    streetKey(a.address_1) === streetKey(row['Site Address']) &&
-    digits(a.telephone_number) === phone))
+    digits(a.telephone_number) === phone &&
+    streetKey(a.address_1) === streetKey(row['Site Address'])))
 }
 
 const ACRONYMS = new Set('AACI AHS CHPY LMC NEMS SF SFCHC UCSF VHC WIC'.split(' '))
@@ -77,7 +77,7 @@ const HELD = new Set([
 
 /** Null for sites the public can't simply visit, such as mobile units, school clinics and shelters. */
 export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
-  const city = CITIES.find((c) => c.toLowerCase() === row['Site City'].toLowerCase())
+  const city = cityNamed(row['Site City'])
   const name = titleCase(row['Site Name'])
   if (
     !city || HELD.has(row['BPHC Assigned Number']) || row['Site State Abbreviation'] !== 'CA' || row['Site Status Description'] !== 'Active' ||

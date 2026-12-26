@@ -1,6 +1,6 @@
 # Neighborhood Pulse
 
-A free, open source directory of community resources and events in San Francisco, Oakland, San Jose and Berkeley.
+A free, open source directory of community resources and events across the San Francisco Bay Area: all nine counties and their 101 cities and towns.
 
 **[Open the app](https://neighborhood-pulse.netlify.app)**
 
@@ -86,7 +86,7 @@ The AI provider needs an OpenAI-compatible chat API with JSON schema output and 
 
 Copy or fork the repo, then create your own Supabase project, hosting, AI key and Google sign-in as described above. Your version shares nothing with the Bay Area one.
 
-1. **Cities and neighborhoods:** edit `AREAS` in `supabase/functions/_shared/domain.ts`. The database checks city names too, so add a migration that replaces the `listings_city_check` constraint and the column's default city from `supabase/migrations/20261225023302_cities.sql`.
+1. **Cities and neighborhoods:** edit `COUNTIES` and `AREAS` in `supabase/functions/_shared/domain.ts`. The database checks city names too, so add a migration that replaces the `listings_city_check` constraint, like `supabase/migrations/20261226150000_whole_bay_area.sql`, and the column's default city.
 2. **Time zone:** search the code for `America/Los_Angeles` and replace it. In the database, add a migration that changes the default of `listing_reports.reported_on`.
 3. **Wording:** search for `Bay Area` in `index.html`, `src` and `supabase/functions`. The AI prompts mention it too.
 4. **Listings:** the import jobs are in `JOBS` in `supabase/functions/import-listings/index.ts`. Remove the ones you don't use there and in `supabase/schedule_import.sql`.

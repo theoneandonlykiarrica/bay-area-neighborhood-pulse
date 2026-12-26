@@ -3,6 +3,7 @@ import {
   type Area,
   CATEGORIES,
   CITIES,
+  citiesIn,
   cleanArea,
   EVENT_FILTERS,
   FILTER_TAGS,
@@ -46,14 +47,14 @@ serve(async (req) => {
   const body = await readJson(req, 10_000)
   const query = typeof body.query === 'string' ? body.query.trim().slice(0, 300) : ''
   if (query.length < 2) throw new PublicError(400, 'bad_request', 'Tell us what you need first.')
+  const county = typeof body.city === 'string' && !CITIES.includes(body.city) && citiesIn(body.city).length > 0 ? body.city : null
+  const area = cleanArea(body.city, body.neighborhood)
   const chosen = {
-    ...cleanArea(body.city, body.neighborhood),
+    ...area,
+    city: county ?? area.city,
     tags: strings(body.tags).filter((t) => oneOf(FILTER_TAGS, t)),
   }
-  const chosenArea = {
-    ...(chosen.city && { city: chosen.city }),
-    ...(chosen.neighborhood && { neighborhood: chosen.neighborhood }),
-  }
+  const chosenCities = chosen.city ? citiesIn(chosen.city) : CITIES
   const eventFilters = strings(body.eventFilters).filter((t) => oneOf(EVENT_FILTERS, t))
 
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
@@ -76,9 +77,9 @@ Set a filter only when the request states or clearly implies it; otherwise use n
       query,
     ),
     allRows<Listing>((from, to) =>
-      admin().from('active_listings').select('*').match(chosenArea).order('last_verified_at', { ascending: false }).order('id').range(from, to)),
+      admin().from('active_listings').select('*').in('city', chosenCities).match(chosen.neighborhood ? { neighborhood: chosen.neighborhood } : {}).order('last_verified_at', { ascending: false }).order('id').range(from, to)),
   ])
-  const inferred = cleanArea(chosen.city ?? raw.city, raw.neighborhood)
+  const inferred = cleanArea(area.city ?? raw.city, raw.neighborhood)
   const filters: Parsed = {
     type: oneOf(['resource', 'event'], raw.type) as Parsed['type'],
     category: oneOf(CATEGORIES, raw.category),

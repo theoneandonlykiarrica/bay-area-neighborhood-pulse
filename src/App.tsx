@@ -3,6 +3,7 @@ import { type CSSProperties, type FormEvent, useCallback, useEffect, useMemo, us
 import {
   type Area,
   AREAS,
+  COUNTIES,
   EVENT_FILTERS,
   FILTER_TAGS,
   type Filters,
@@ -272,23 +273,30 @@ export default function App() {
             </form>
             <div className="chips" key={tab}>
               <select
-                aria-label="City or neighborhood"
+                aria-label="City or county"
                 className="chip"
-                value={JSON.stringify(area)}
+                value={JSON.stringify({ city: area.city, neighborhood: null })}
                 onChange={(e) => changeFilters({ ...filters, ...(JSON.parse(e.target.value) as Area) })}
               >
                 <option value={JSON.stringify(EVERYWHERE)}>All Bay Area</option>
-                {Object.entries(AREAS).map(([city, neighborhoods]) => (
-                  <optgroup key={city} label={city}>
-                    <option value={JSON.stringify({ city, neighborhood: null })}>All {city}</option>
-                    {neighborhoods.map((neighborhood) => (
-                      <option key={neighborhood} value={JSON.stringify({ city, neighborhood })}>
-                        {neighborhood === 'Downtown' ? `Downtown ${city}` : neighborhood}
-                      </option>
-                    ))}
+                {Object.entries(COUNTIES).map(([county, cities]) => (
+                  <optgroup key={county} label={`${county} County`}>
+                    {cities.length > 1 && <option value={JSON.stringify({ city: `${county} County`, neighborhood: null })}>All {county} County</option>}
+                    {cities.map((city) => <option key={city} value={JSON.stringify({ city, neighborhood: null })}>{city}</option>)}
                   </optgroup>
                 ))}
               </select>
+              {area.city && AREAS[area.city] && (
+                <select
+                  aria-label="Neighborhood"
+                  className="chip"
+                  value={area.neighborhood ?? ''}
+                  onChange={(e) => changeFilters({ ...filters, neighborhood: e.target.value || null })}
+                >
+                  <option value="">All neighborhoods</option>
+                  {AREAS[area.city].map((n) => <option key={n}>{n}</option>)}
+                </select>
+              )}
               {chips.map((c) => (
                 <button
                   key={c}

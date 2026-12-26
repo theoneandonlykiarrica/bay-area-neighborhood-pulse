@@ -1,4 +1,4 @@
-import { CITIES, type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
+import { CITIES, CITY_SPELLINGS, type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
 import { admin, PublicError, readJson, serve } from '../_shared/http.ts'
 import { CHECKED, checkedListing, missingFrom } from '../_shared/checked.ts'
 import { type Branch, branchesFrom, LEGAL_OFFICES, legalOfficeFrom, type Park, parkFrom, parkName, type School, schoolFrom } from '../_shared/places.ts'
@@ -121,7 +121,7 @@ async function libraryEvents(now: Date) {
 }
 
 async function schools() {
-  const where = `LSTATE = 'CA' AND LCITY IN (${CITIES.map((c) => `'${c}'`).join(', ')})`
+  const where = `LSTATE = 'CA' AND LCITY IN (${[...CITIES, ...Object.keys(CITY_SPELLINGS)].map((c) => `'${c}'`).join(', ')})`
   const rows = (await arcgis<School>(SCHOOLS, where, '*')).filter((s) => schoolFrom(s))
   return await mapLimit(rows, 6, async (s) =>
     schoolFrom(s, s.LCITY === 'San Francisco' ? await sfNeighborhood(Number(s.LONCOD), Number(s.LATCOD)) : '')!)
@@ -173,9 +173,9 @@ async function checkedPlaces() {
 type Job = { prefix: string; atLeast: number; run: (now: Date) => Promise<Imported[] | { rows: Imported[]; kept: string[] }> }
 
 const JOBS: Record<string, Job> = {
-  'health-centers': { prefix: 'hrsa:', atLeast: 100, run: healthCenters },
+  'health-centers': { prefix: 'hrsa:', atLeast: 200, run: healthCenters },
   'library-events': { prefix: 'our415:', atLeast: 1, run: libraryEvents },
-  schools: { prefix: 'nces:', atLeast: 300, run: schools },
+  schools: { prefix: 'nces:', atLeast: 1000, run: schools },
   parks: { prefix: 'sfparks:', atLeast: 100, run: parks },
   'san-jose-libraries': { prefix: 'sjpl:', atLeast: 15, run: sanJoseLibraries },
   'legal-aid': { prefix: 'lsc:', atLeast: 1, run: legalAid },

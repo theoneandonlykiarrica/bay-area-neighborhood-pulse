@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CATEGORIES, cleanArea, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
+  CATEGORIES, cleanArea, CITIES, citiesIn, cityNamed, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
 import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from './format.ts'
+import citiesSql from '../../supabase/migrations/20261226150000_whole_bay_area.sql?raw'
 import { GROUPS } from './groups.ts'
 
 const base: Listing = {
@@ -65,6 +66,14 @@ it('combines neighborhood and tag filters', () => {
   expect(matchesFilters(base, { city: 'San Francisco', neighborhood: 'Sunset', tags: ['Free'] })).toBe(false)
   expect(matchesFilters(base, { city: null, neighborhood: null, tags: ['Family-Friendly'] })).toBe(false)
   expect(matchesFilters(base, { city: 'Oakland', neighborhood: null, tags: [] })).toBe(false)
+  expect(matchesFilters(base, { city: 'San Francisco County', neighborhood: null, tags: [] })).toBe(true)
+  expect(matchesFilters(base, { city: 'Marin County', neighborhood: null, tags: [] })).toBe(false)
+  expect(citiesIn('Napa County')).toContain('St. Helena')
+  expect(citiesIn('Alameda')).toEqual(['Alameda'])
+  expect(citiesIn('Los Angeles')).toEqual([])
+  expect(cityNamed('Saint Helena')).toBe('St. Helena')
+  expect(CITIES).toHaveLength(101)
+  expect(new Set(CITIES).size).toBe(101)
   expect(cleanArea('Oakland', 'Mission')).toEqual({ city: 'Oakland', neighborhood: null })
 })
 
@@ -114,4 +123,8 @@ describe('category buttons', () => {
   it('put every category under exactly one button', () => {
     expect(GROUPS.flatMap((g) => g.categories).sort()).toEqual([...CATEGORIES].sort())
   })
+})
+
+it('accepts the same cities in the app and the database', () => {
+  expect([...citiesSql.matchAll(/'([^']+)'/g)].map((m) => m[1]).sort()).toEqual([...CITIES].sort())
 })
