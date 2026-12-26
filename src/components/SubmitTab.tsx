@@ -300,6 +300,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         <Field label="Any rules or insider tips?"><textarea required rows={2} maxLength={280} placeholder="Walk-ins welcome; arrive before noon." value={d.rules} onChange={(e) => set({ rules: e.target.value })} /></Field>
         <fieldset>
           <legend>Tags</legend>
+          <small>Pick only what the place says about itself.</small>
           <div className="wrap">
             {STORED_TAGS.map((t) => (
               <button key={t} type="button" className="chip" aria-pressed={d.tags.includes(t)} onClick={() => set({ tags: flip(d.tags, t) })}>{t}</button>

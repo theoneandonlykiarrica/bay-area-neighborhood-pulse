@@ -17,13 +17,17 @@ const EVENT_DAYS = 7
 
 type Imported = Partial<Listing> & { external_id: string }
 
-async function get(url: string) {
-  const res = await fetch(url, { headers: { 'User-Agent': 'NeighborhoodPulse/1.0' }, signal: AbortSignal.timeout(60_000) })
-  if (!res.ok) {
+async function get(url: string, retries = 2): Promise<Response> {
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': 'NeighborhoodPulse/1.0' }, signal: AbortSignal.timeout(60_000) })
+    if (res.ok) return res
     await res.body?.cancel()
     throw new Error(`${res.status} from ${new URL(url).host}`)
+  } catch (error) {
+    if (!retries) throw error
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    return get(url, retries - 1)
   }
-  return res
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, run: (item: T) => Promise<R>) {
