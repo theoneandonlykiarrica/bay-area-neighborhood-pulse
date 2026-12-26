@@ -10,7 +10,7 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
     urgent: true,
     numbers: [
       { name: 'Police, fire or medical emergency', phone: '911', note: 'Call first if anyone is in danger', source: 'https://www.911.gov/' },
-      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', words: 'suicidal thoughts kill myself self-harm self harm hurt crisis mental health therapy depression depressed anxiety', source: 'https://988lifeline.org/' },
+      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', words: 'suicidal mental therapy depression depressed anxiety', source: 'https://988lifeline.org/' },
       { name: 'Poison Control', phone: '1-800-222-1222', note: 'Free and confidential', source: 'https://calpoison.org/' },
       { name: 'National Domestic Violence Hotline', phone: '1-800-799-7233', note: 'Or text START to 88788', words: 'abuse', source: 'https://www.thehotline.org/get-help/' },
       { name: 'PG&E gas smell or downed power line', phone: '1-800-743-5000', note: 'Move away and call 911 first', source: 'https://www.pge.com/en/contact-us.html' },
@@ -77,7 +77,9 @@ export function numbersFor(query: string, limit = 3) {
   const exact = KEY_NUMBERS.flatMap((g) => g.numbers).filter((n) => dialed && n.phone.replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '') === dialed)
   if (exact.length) return exact
   const stem = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
-  const wanted = keywordsOf(query).map(stem)
+  // Whole phrases, because words like "hurt" or "support" alone usually mean something else.
+  const crisis = /\bself[\s-]?harm|\b(kill|hurt|harm|cut)(ing|ting)? myself\b|\bend (my life|it all)\b|\bwant to die\b/i.test(query)
+  const wanted = keywordsOf(crisis ? `suicidal ${query}` : query).filter((w) => w !== 'support').map(stem)
   const calm = /\bnon[\s-]?emergency\b/i.test(query)
   return KEY_NUMBERS.flatMap((g) => g.numbers)
     .filter((n) => !(calm && n.phone === '911'))
