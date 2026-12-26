@@ -28,8 +28,6 @@ const LOAVES_KNOW: [string, string] = ['Hot meals from Loaves & Fishes Family Ki
 const OPEN_HAND = {
   category: 'Food & Essentials',
   pages: ['https://www.openhand.org/contact', 'https://www.openhand.org/get-meals'],
-  proof: ['Monday, Tuesday, Thursday, Friday: 10am – 2pm', 'For People Living with Critical Illness'],
-  schedule: 'Mon, Tue, Thu, Fri, 10 AM–2 PM',
   eligibility: 'For people living with a critical illness. Apply first',
   know: ['Healthy groceries and meals to pick up, with home delivery for people who are homebound.', 'You need to apply before your first visit. Holiday hours differ.'] as [string, string],
 }
@@ -74,8 +72,8 @@ export const CHECKED: Checked[] = [
     know: ['You must register before you go.', 'Groceries are heavy, so bring a cart.'],
     tags: ['Free'],
   },
-  { ...OPEN_HAND, id: 'open-hand-sf', title: 'Project Open Hand, San Francisco', city: 'San Francisco', address: '730 Polk St, San Francisco, CA 94109', phone: '(415) 447-2300' },
-  { ...OPEN_HAND, id: 'open-hand-oakland', title: 'Project Open Hand, Oakland', city: 'Oakland', address: '1921 San Pablo Ave, Oakland, CA 94612', phone: '(510) 622-0221' },
+  { ...OPEN_HAND, id: 'open-hand-sf', title: 'Project Open Hand, San Francisco', city: 'San Francisco', address: '730 Polk St, San Francisco, CA 94109', phone: '(415) 447-2300', proof: ['Monday: Closed Tuesday: 9am – 4pm Wednesday – Friday: 11am – 4pm', 'For People Living with Critical Illness'], schedule: 'Tue, 9 AM–4 PM; Wed–Fri, 11 AM–4 PM' },
+  { ...OPEN_HAND, id: 'open-hand-oakland', title: 'Project Open Hand, Oakland', city: 'Oakland', address: '1921 San Pablo Ave, Oakland, CA 94612', phone: '(510) 622-0221', proof: ['Monday, Tuesday, Thursday, Friday: 10am – 2pm', 'For People Living with Critical Illness'], schedule: 'Mon, Tue, Thu, Fri, 10 AM–2 PM' },
   {
     id: 'sf-marin-food-bank', title: 'San Francisco-Marin Food Bank', category: 'Food Banks',
     city: 'San Francisco', address: '900 Pennsylvania Ave, San Francisco, CA 94107', phone: '(415) 282-1900',
@@ -149,17 +147,19 @@ export const CHECKED: Checked[] = [
   { ...LOAVES, id: 'loaves-garland', title: 'Loaves & Fishes Hot Meal, Jerry Larson FoodBasket', address: '1043 Garland Ave, San Jose, CA 95126', proof: ['1043 Garland Avenue, San Jose, CA 95126 1:00 PM - 2:00 PM FRIDAYS ONLY'], schedule: 'Fri, 1–2 PM', know: LOAVES_KNOW },
 ]
 
+const words = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
 const squash = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
 const DIRECTIONS: Record<string, string> = { n: 'north', s: 'south', e: 'east', w: 'west' }
 
 /** What the place's pages no longer say. Empty means everything still checks out. */
 export function missingFrom(place: Checked, html: string[]) {
-  const text = squash(html.map((h) => plain(h.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).replace(/&#?\w+;/g, ' ')).join(' '))
+  const page = html.map((h) => plain(h.replace(/<(script|style)[\s\S]*?<\/\1>/g, '')).replace(/&#?\w+;/g, ' ')).join(' ')
+  const text = squash(page)
   // The number and street name, without "St" or "Street", which sites write either way.
   const street = place.address.split(',')[0].replace(/ \w+$/, '')
   const long = street.replace(/ ([NSEW]) /, (_, d: string) => ` ${DIRECTIONS[d.toLowerCase()]} `)
   return [
-    ...(text.includes(squash(street)) || text.includes(squash(long)) ? [] : [street]),
+    ...(words(page).includes(words(street)) || words(page).includes(words(long)) ? [] : [street]),
     ...(text.includes(squash(place.phone).slice(-10)) ? [] : [place.phone]),
     ...place.proof.filter((p) => !text.includes(squash(p))),
   ]

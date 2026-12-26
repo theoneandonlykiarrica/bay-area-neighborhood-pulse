@@ -8,6 +8,7 @@ const page = `<p>359 North 4th Street, San Jose</p><p>(408) 282-1165</p>${pantry
 it('keeps a place only while its website still says the same thing', () => {
   expect(missingFrom(pantry, [page])).toEqual([])
   expect(missingFrom(pantry, [page.replace('282-1165', '555-0100')])).toEqual([pantry.phone])
+  expect(missingFrom(pantry, [page.replace('359 North', '1359 North')])).toEqual(['359 N 4th'])
   expect(missingFrom(pantry, ['<h1>Slot online</h1>'])).toHaveLength(2 + pantry.proof.length)
 })
 
