@@ -25,6 +25,13 @@ export const tabStore = {
       // Storage is blocked or full, so nothing is kept.
     }
   },
+  clear() {
+    try {
+      sessionStorage.clear()
+    } catch {
+      // Storage is blocked, so there is nothing to clear.
+    }
+  },
   take<T>(key: string): T | null {
     const value = tabStore.get<T>(key)
     if (value !== null) sessionStorage.removeItem(key)
