@@ -77,7 +77,8 @@ export function numbersFor(query: string, limit = 3) {
   if (exact.length) return exact
   const stem = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
   const wanted = keywordsOf(query).map(stem)
-  return KEY_NUMBERS.flatMap((g) => g.numbers)
+  const calm = /\bnon[\s-]?emergency\b/i.test(query)
+  return KEY_NUMBERS.filter((g) => !(calm && g.urgent)).flatMap((g) => g.numbers)
     .map((n) => {
       const has = new Set(keywordsOf(`${n.name} ${n.note} ${n.words ?? ''}`).map(stem))
       return { n, score: wanted.filter((w) => has.has(w)).length }
