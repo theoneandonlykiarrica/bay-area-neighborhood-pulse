@@ -174,7 +174,7 @@ serve(async (req) => {
   if (rows.length < job.atLeast) throw new Error(`Only ${rows.length} rows from ${source}`)
   const checkedAt = now.toISOString()
   const { error } = await db.from('listings').upsert(
-    rows.map((r) => ({ ...r, source_type: 'official_dataset', last_verified_at: checkedAt, imported_at: checkedAt, submitted_by: null })),
+    rows.map((r) => ({ ...r, source_type: 'official_dataset', status: 'approved', last_verified_at: checkedAt, imported_at: checkedAt, submitted_by: null })),
     { onConflict: 'external_id' },
   )
   if (error) throw error

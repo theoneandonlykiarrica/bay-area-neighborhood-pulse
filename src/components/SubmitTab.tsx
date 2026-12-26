@@ -1,18 +1,18 @@
 import { Camera, X } from 'lucide-react'
-import { type FormEvent, type ReactNode, useState } from 'react'
+import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import {
   AREAS,
   CATEGORIES,
   CITIES,
   type HoursRow,
-  type Listing,
   MAX_HOURS_ROWS,
   PHONE_PATTERN,
   sfLocalToIso,
   sfTimeExists,
   STORED_TAGS,
 } from '../../supabase/functions/_shared/domain.ts'
-import { callFunction, LISTING_COLUMNS, supabase } from '../lib/supabase.ts'
+import { since } from '../lib/format.ts'
+import { callFunction, supabase, tabStore } from '../lib/supabase.ts'
 
 type Extracted = {
   type: 'resource' | 'event'
@@ -55,6 +55,10 @@ const blank = {
   source_url: '',
 }
 type Draft = typeof blank
+type Sent = { id: string; title: string; status: 'pending' | 'approved' | 'rejected'; created_at: string }
+
+const STATUS: Record<Sent['status'], string> = { pending: 'Waiting for review', approved: 'Published', rejected: 'Not published' }
+const DRAFT_KEY = 'np.draft'
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -96,11 +100,12 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-type Props = { signedIn: boolean; askToSignIn: (reason: string) => void; onPublished: (l: Listing) => void }
+type Props = { signedIn: boolean; askToSignIn: (reason: string) => void; onSent: () => void }
 
-export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
-  const [d, setD] = useState<Draft>(blank)
-  const [source, setSource] = useState('')
+export function SubmitTab({ signedIn, askToSignIn, onSent }: Props) {
+  const [d, setD] = useState<Draft>(() => ({ ...blank, ...tabStore.get<{ d: Draft }>(DRAFT_KEY)?.d }))
+  const [source, setSource] = useState(() => tabStore.get<{ source: string }>(DRAFT_KEY)?.source ?? '')
+  const [mine, setMine] = useState<Sent[]>([])
   const [photo, setPhoto] = useState<string | null>(null)
   const [busy, setBusy] = useState<'fill' | 'publish' | null>(null)
   const [fillNote, setFillNote] = useState<{ ok: boolean; text: string } | null>(null)
@@ -108,6 +113,17 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
   const set = (change: Partial<Draft>) => setD((prev) => ({ ...prev, ...change }))
   const setHours = (i: number, change: Partial<HoursRow>) =>
     set({ hours: d.hours.map((h, j) => (j === i ? { ...h, ...change } : h)) })
+
+  useEffect(() => tabStore.set(DRAFT_KEY, { d, source }), [d, source])
+
+  const loadMine = useCallback(async () => {
+    const { data } = await supabase.rpc('my_submissions')
+    if (data) setMine(data as Sent[])
+  }, [])
+  useEffect(() => {
+    if (signedIn) void loadMine()
+    else setMine([])
+  }, [signedIn, loadMine])
 
   async function choosePhoto(file?: File) {
     if (!file) return
@@ -157,10 +173,10 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
     const problem = problemWith(d)
     setError(problem)
     if (problem) return
-    if (!signedIn) return askToSignIn('Sign in to publish. Your draft will stay right here.')
+    if (!signedIn) return askToSignIn('Sign in to send this. Your draft will stay right here.')
     setBusy('publish')
     const event = d.type === 'event'
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from('listings')
       .insert({
         type: d.type,
@@ -181,23 +197,23 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         tags: d.tags,
         source_url: d.source_url.trim() || null,
       })
-      .select(LISTING_COLUMNS)
-      .single()
     setBusy(null)
     if (error) {
       console.error(error)
-      return setError("We couldn't publish that. Check the fields and try again.")
+      return setError("We couldn't send that. Check the fields and try again.")
     }
     setD(blank)
     setSource('')
     setPhoto(null)
     setFillNote(null)
-    onPublished(data as unknown as Listing)
+    void loadMine()
+    onSent()
   }
 
   return (
     <main className="page">
       <h1>Share something good</h1>
+      <p className="hint">We check every listing before neighbors see it.</p>
       <section className="quickfill">
         <h2>AI Quick-Fill</h2>
         <label htmlFor="source">Paste the text of a post or web page, or add a photo of a flyer.</label>
@@ -228,7 +244,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
       </section>
 
       <form className="form" onSubmit={publish}>
-        <h2>Review and publish</h2>
+        <h2>Check and send</h2>
         <fieldset className="segmented">
           <legend>What is it?</legend>
           {(['resource', 'event'] as const).map((t) => (
@@ -309,8 +325,16 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
         </fieldset>
         <Field label="Link (optional)"><input type="url" pattern="https?://.+" maxLength={2000} placeholder="https://" value={d.source_url} onChange={(e) => set({ source_url: e.target.value })} /></Field>
         {error && <p className="error" role="alert">{error}</p>}
-        <button className="button wide" disabled={busy !== null}>{busy === 'publish' ? 'Publishing…' : 'Publish'}</button>
+        <button className="button wide" disabled={busy !== null}>{busy === 'publish' ? 'Sending…' : 'Send for review'}</button>
       </form>
+      {mine.length > 0 && (
+        <section>
+          <h2>What you've sent</h2>
+          <ul className="sent">
+            {mine.map((s) => <li key={s.id}><strong>{s.title}</strong><small>{STATUS[s.status]} · sent {since(s.created_at)}</small></li>)}
+          </ul>
+        </section>
+      )}
     </main>
   )
 }

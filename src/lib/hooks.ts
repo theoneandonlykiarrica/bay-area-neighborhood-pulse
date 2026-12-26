@@ -27,6 +27,29 @@ export function useUser() {
   return { user, recovering, doneRecovering: useCallback(() => setRecovering(false), []) }
 }
 
+export type Account = { username: string | null; is_owner: boolean }
+
+/** Null until loaded, and while signed out. */
+export function useAccount(user: User | null) {
+  const [loaded, setLoaded] = useState<{ userId: string; account: Account } | null>(null)
+  const userId = user?.id
+  useEffect(() => {
+    if (!userId) return
+    let current = true
+    void supabase.rpc('my_account').single().then(({ data }) => {
+      if (current && data) setLoaded({ userId, account: data as Account })
+    })
+    return () => {
+      current = false
+    }
+  }, [userId])
+  const setUsername = useCallback(
+    (username: string) => setLoaded((prev) => prev && { ...prev, account: { ...prev.account, username } }),
+    [],
+  )
+  return { account: loaded && loaded.userId === userId ? loaded.account : null, setUsername }
+}
+
 export function useListings() {
   const [listings, setListings] = useState<Listing[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -47,8 +70,7 @@ export function useListings() {
       setListings((all) => all?.map((l) => (l.id === id ? { ...l, ...change } : l)) ?? null),
     [],
   )
-  const add = useCallback((l: Listing) => setListings((all) => [l, ...(all ?? [])]), [])
-  return { listings, failed, load, patch, add }
+  return { listings, failed, load, patch }
 }
 
 /** Saved ids live in this browser for guests, and in the profile once signed in. */

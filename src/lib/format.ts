@@ -11,6 +11,8 @@ function ago(days: number) {
   return days === 0 ? 'today' : days === 1 ? '1 day ago' : `${days} days ago`
 }
 
+export const since = (iso: string) => ago(daysAgo(iso))
+
 /** Listings nobody has confirmed since they were posted say "Added", not "Verified". */
 export function freshness(l: Listing, now = new Date()) {
   const days = daysAgo(l.last_verified_at, now)

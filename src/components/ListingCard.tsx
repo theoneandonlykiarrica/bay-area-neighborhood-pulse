@@ -4,6 +4,7 @@ import { isExpired, isOpenNow, isToday, type Listing } from '../../supabase/func
 import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, fullAddress, phoneLink, scheduleLines, shortAddress } from '../lib/format.ts'
 import { groupOf } from '../lib/groups.ts'
 import { Accuracy } from './Accuracy.tsx'
+import { Comments, type Viewer } from './Comments.tsx'
 import { Sheet } from './Sheet.tsx'
 
 export type CardProps = {
@@ -96,7 +97,7 @@ export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?:
   )
 }
 
-export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => void }) {
+export function DetailSheet({ onClose, viewer, ...props }: CardProps & { viewer: Viewer; onClose: () => void }) {
   const l = props.listing
   const phone = l.phone && phoneLink(l.phone)
   return (
@@ -166,6 +167,7 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
         )}
       </div>
       <Accuracy listing={l} signedIn={props.signedIn} askToSignIn={props.askToSignIn} onChange={props.onChange} />
+      <Comments listingId={l.id} viewer={viewer} askToSignIn={props.askToSignIn} />
     </Sheet>
   )
 }

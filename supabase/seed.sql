@@ -14,13 +14,13 @@ with clock as (
 )
 insert into public.listings (
   id, type, title, category, neighborhood, address, transit_note, cost, schedule_text,
-  hours, event_date, event_end, what_to_know, tags, last_verified_at, eligibility, phone
+  hours, event_date, event_end, what_to_know, tags, last_verified_at, eligibility, phone, status
 )
 select v.id::uuid, v.type, v.title, v.category, v.neighborhood, v.address, v.transit_note, v.cost,
   v.schedule_text, v.hours::jsonb,
   v.starts at time zone 'America/Los_Angeles',
   v.ends at time zone 'America/Los_Angeles',
-  v.what_to_know, v.tags, now() - v.verified_ago, v.eligibility, v.phone
+  v.what_to_know, v.tags, now() - v.verified_ago, v.eligibility, v.phone, 'approved'
 from dates d cross join lateral (values
   ('a0000000-0000-4000-8000-000000000001', 'resource', 'Mission Table Community Pantry',
    'Food Banks', 'Mission', '2900 16th St, San Francisco, CA 94103', '2 blocks from 16th St BART',

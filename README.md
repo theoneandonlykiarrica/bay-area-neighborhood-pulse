@@ -32,6 +32,8 @@ To use another OpenAI-compatible provider, leave out `OPEN_ROUTER_API_KEY` and s
 
 Real listings come from the `import-listings` function: health centers from HRSA, checked against the national provider registry, and San Francisco Public Library events from DataSF, checked against each event's page. It also brings in public schools from NCES, San Francisco parks from DataSF, San José library branches from the library's hours page, checked against the city's list, and Bay Area Legal Aid offices from LSC, checked against each office's page. Listings both sources agree on show as Double-checked; the rest show as Official source. To refresh them daily, replace `<ref>` in `supabase/schedule_import.sql` and run it once in the SQL editor.
 
+People sign in with Google and pick a public username. Turn Google on under Authentication → Providers; until then the app shows email sign-in. Submitted listings stay hidden until an owner approves them on the Review screen. To make someone an owner, run `insert into private.owners values ('their-email')` in the SQL editor, with the email in lowercase.
+
 Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
 
 The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
