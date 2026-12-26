@@ -12,19 +12,22 @@ import {
   matchesEventFilters,
   matchesFilters,
 } from '../supabase/functions/_shared/domain.ts'
+import { AccountSheet } from './components/AccountSheet.tsx'
 import { AuthSheet } from './components/AuthSheet.tsx'
 import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
+import { ReviewTab } from './components/ReviewTab.tsx'
 import { SubmitTab } from './components/SubmitTab.tsx'
 import { downloadCalendar } from './lib/format.ts'
 import { type Group, GROUPS } from './lib/groups.ts'
-import { useListings, useSaved, useUser } from './lib/hooks.ts'
-import { callFunction, LISTING_COLUMNS, supabase } from './lib/supabase.ts'
+import { useAccount, useListings, useSaved, useUser } from './lib/hooks.ts'
+import { callFunction, LISTING_COLUMNS, supabase, tabStore } from './lib/supabase.ts'
 
 const TABS = [
   { id: 'resources', label: 'Resources' },
   { id: 'events', label: 'Events' },
   { id: 'saved', label: 'Saved' },
   { id: 'submit', label: 'Submit' },
+  { id: 'review', label: 'Review' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -43,6 +46,15 @@ const tabFromHash = (): Tab => TABS.find((t) => `#${t.id}` === window.location.h
 
 const PAGE = 20
 
+// Set just before leaving for Google, read once on the way back.
+const RETURN_KEY = 'np.return'
+const returning = tabStore.take<{ tab: Tab; openId: string | null }>(RETURN_KEY)
+if (returning) window.location.hash = returning.tab
+
+/** Google or Supabase reports a cancelled or failed sign-in in the address. */
+const signInFailed = new URLSearchParams(window.location.search).has('error')
+if (signInFailed) history.replaceState(null, '', window.location.pathname + window.location.hash)
+
 export default function App() {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const [area, setArea] = useState<Area>(EVERYWHERE)
@@ -52,16 +64,20 @@ export default function App() {
   const [eventFilters, setEventFilters] = useState<string[]>([])
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState<Search | null>(null)
-  const [openId, setOpenId] = useState<string | null>(null)
+  const [openId, setOpenId] = useState<string | null>(returning?.openId ?? null)
   const [auth, setAuth] = useState<{ reason?: string } | null>(null)
-  const [toast, setToast] = useState<Toast | null>(null)
+  const [toast, setToast] = useState<Toast | null>(signInFailed ? { text: "Sign-in didn't finish. Please try again." } : null)
   const [example, setExample] = useState(0)
   // Listings outside the loaded feed: saved events that ended, and search matches published since.
   const [extra, setExtra] = useState<Listing[]>([])
   const searchRun = useRef(0)
 
   const { user, recovering, doneRecovering } = useUser()
-  const { listings, failed, load, patch, add } = useListings()
+  const { listings, failed, load, patch } = useListings()
+  const { account, setUsername } = useAccount(user)
+  const [naming, setNaming] = useState(false)
+  const [skippedNaming, setSkippedNaming] = useState(false)
+  const needsName = !!account && !account.username
   const showError = useCallback((text: string) => setToast({ text }), [])
   const { saved, toggle } = useSaved(user, showError)
 
@@ -216,13 +232,13 @@ export default function App() {
       <header className="masthead">
         <a className="wordmark" href="#resources">Neighborhood Pulse</a>
         {user ? (
-          <button type="button" className="text-button quiet" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+          <button type="button" className="text-button quiet" onClick={() => setNaming(true)}><UserRound size={16} /> {account?.username ?? 'Account'}</button>
         ) : (
           <button type="button" className="text-button" onClick={() => setAuth({})}><UserRound size={16} /> Sign in</button>
         )}
       </header>
       <nav className="tabs" aria-label="Main">
-        {TABS.map(({ id, label }) => (
+        {TABS.filter((t) => t.id !== 'review' || account?.is_owner).map(({ id, label }) => (
           <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
             {label}
           </a>
@@ -366,17 +382,13 @@ export default function App() {
         <SubmitTab
           signedIn={!!user}
           askToSignIn={askToSignIn}
-          onPublished={(l) => {
-            add(l)
-            window.location.hash = l.type === 'event' ? '#events' : '#resources'
-            setArea(EVERYWHERE)
-            setTags([])
-            setGroup(null)
-            setEventFilters([])
-            setToast({ text: 'Published. Thank you for sharing it.', action: { label: 'View', run: () => setOpenId(l.id) } })
-          }}
+          onSent={() => setToast({ text: "Sent. We'll check it before it goes live. Thank you for sharing." })}
         />
       </div>
+
+      {tab === 'review' && (account?.is_owner
+        ? <ReviewTab onApproved={() => void load()} />
+        : <main className="page"><h1>Review</h1><p className="hint">Only the site owner can see this page.</p></main>)}
 
       <div className="toast-area" role="status">
         {toast && (
@@ -389,11 +401,14 @@ export default function App() {
         )}
       </div>
 
-      {open && <DetailSheet listing={open} saved={saved.includes(open.id)} signedIn={!!user} askToSignIn={askToSignIn} onSave={save} onChange={change} onClose={() => setOpenId(null)} />}
+      {open && <DetailSheet key={open.id} viewer={{ signedIn: !!user, username: account?.username ?? null, isOwner: !!account?.is_owner, askForUsername: () => setNaming(true) }} listing={open} saved={saved.includes(open.id)} signedIn={!!user} askToSignIn={askToSignIn} onSave={save} onChange={change} onClose={() => setOpenId(null)} />}
       {recovering ? (
         <AuthSheet key="reset" initial="reset" onClose={doneRecovering} />
       ) : (
-        auth && <AuthSheet initial="in" reason={auth.reason} onClose={() => setAuth(null)} />
+        auth && <AuthSheet initial="in" reason={auth.reason} onLeave={() => tabStore.set(RETURN_KEY, { tab, openId })} onClose={() => setAuth(null)} />
+      )}
+      {user && !recovering && !auth && (naming || (needsName && !skippedNaming)) && (
+        <AccountSheet username={account?.username ?? null} onSaved={setUsername} onClose={() => { setNaming(false); setSkippedNaming(true) }} />
       )}
     </div>
   )

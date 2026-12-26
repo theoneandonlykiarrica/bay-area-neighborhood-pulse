@@ -38,7 +38,7 @@ small { color: var(--soft); font-size: 0.875rem; font-weight: 400; }
 .masthead { display: flex; align-items: center; justify-content: space-between; padding-top: 0.5rem; }
 .masthead .text-button { color: #fff; font-weight: 500; }
 .wordmark { font-size: 1.1rem; font-weight: 800; text-decoration: none; }
-.tabs { position: sticky; top: 0; z-index: 6; display: flex; gap: clamp(0.8rem, 5vw, 1.6rem); border-bottom: 1px solid #343a45; }
+.tabs { position: sticky; top: 0; z-index: 6; display: flex; gap: clamp(0.6rem, 4.6vw, 1.6rem); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid #343a45; }
 .tabs a { display: grid; align-items: center; min-height: 2.9rem; padding-top: 0.2rem; border-bottom: 4px solid transparent; color: #c6ccd6; font-weight: 600; text-decoration: none; }
 .tabs a[aria-current] { border-color: var(--yellow); color: #fff; }
 
@@ -166,3 +166,12 @@ legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
 .times { display: flex; align-items: center; gap: 0.6rem; }
 
 @media (prefers-reduced-motion: reduce) { *, ::backdrop { animation: none !important; } }
+
+.comments { display: grid; gap: 0.8rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.comments ul, .sent { display: grid; gap: 0.8rem; margin: 0; padding: 0; list-style: none; }
+.comments li { padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.comments li .text-button { margin-right: 1rem; }
+.comments .form { gap: 0.7rem; justify-items: start; }
+.comments .form label { width: 100%; }
+.sent li { display: grid; }
+.long, .card dd { overflow-wrap: anywhere; }
