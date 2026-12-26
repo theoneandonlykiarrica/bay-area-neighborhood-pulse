@@ -9,7 +9,7 @@ import {
   FILTER_TAGS,
   isOpenNow,
   keywordsOf,
-  keywordScore,
+  keywordScores,
   type Listing,
   matchesEventFilters,
   matchesFilters,
@@ -72,6 +72,7 @@ serve(async (req) => {
       `You turn a San Francisco Bay Area resident's request for community help into search filters. ${clock}
 A neighborhood belongs to one city, so set its city too when you know it.
 Set a filter only when the request states or clearly implies it; otherwise use null or an empty list.
+Shelters, housing and youth services are in "Family Support". Use "Hospitals & Clinics" only for medical care.
 "type" is "event" only when they want something to attend, and "resource" when they need a service, a place or supplies.
 "Open Now" applies only when they need it right now or today. "keywords" holds 3 to 10 lowercase words, including close synonyms (for example "laptop" also gives "wi-fi", "outlets", "workspace").`,
       query,
@@ -90,17 +91,17 @@ Set a filter only when the request states or clearly implies it; otherwise use n
   }
 
   // Filters the person tapped are strict. Ones the AI inferred only raise the score.
-  const words = [...new Set([...keywordsOf(query), ...filters.keywords.flatMap(keywordsOf)])]
-  const candidates = listings
-    .filter((l) => matchesFilters(l, chosen, now) && matchesEventFilters(l, eventFilters))
-    .map((l) => ({
+  const allowed = listings.filter((l) => matchesFilters(l, chosen, now) && matchesEventFilters(l, eventFilters))
+  const scores = keywordScores(allowed, keywordsOf(query), filters.keywords.flatMap(keywordsOf))
+  const candidates = allowed
+    .map((l, i) => ({
       l,
-      score: keywordScore(l, words) +
-        (l.category === filters.category ? 6 : 0) +
+      score: scores[i] +
+        (l.category === filters.category ? 4 : 0) +
         (l.city === filters.city ? 6 : 0) +
         (l.city === filters.city && l.neighborhood === filters.neighborhood ? 4 : 0) +
         (l.type === filters.type ? 2 : 0) +
-        filters.tags.filter((t) => matchesFilters(l, { city: null, neighborhood: null, tags: [t] }, now)).length * 2,
+        filters.tags.filter((t) => matchesFilters(l, { city: null, neighborhood: null, tags: [t] }, now)).length,
     }))
     .sort((a, b) => b.score - a.score)
     .slice(0, 30)
