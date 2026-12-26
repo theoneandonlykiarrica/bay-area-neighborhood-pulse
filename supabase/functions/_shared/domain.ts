@@ -233,6 +233,12 @@ export function keywordScores(listings: Listing[], words: string[], extra: strin
   return scores
 }
 
+/** Whether every word appears in the listing's name, such as "food bank" in "Alameda County Community Food Bank". */
+export function namedLike(l: Listing, words: string[]) {
+  const title = searchText(l.title)
+  return words.length > 0 && words.every((w) => title.includes(` ${stemOf(w)}`))
+}
+
 /** Reads every row, because the database returns at most 1,000 per request. */
 export async function allRows<T>(page: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>) {
   const rows: T[] = []
