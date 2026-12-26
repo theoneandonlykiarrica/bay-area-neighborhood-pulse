@@ -15,6 +15,7 @@ import {
 import { AccountSheet } from './components/AccountSheet.tsx'
 import { AuthSheet } from './components/AuthSheet.tsx'
 import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
+import { NumbersTab } from './components/NumbersTab.tsx'
 import { ReviewTab } from './components/ReviewTab.tsx'
 import { SubmitTab } from './components/SubmitTab.tsx'
 import { downloadCalendar } from './lib/format.ts'
@@ -25,6 +26,7 @@ import { callFunction, LISTING_COLUMNS, supabase, tabStore } from './lib/supabas
 const TABS = [
   { id: 'resources', label: 'Resources' },
   { id: 'events', label: 'Events' },
+  { id: 'numbers', label: 'Numbers' },
   { id: 'saved', label: 'Saved' },
   { id: 'submit', label: 'Submit' },
   { id: 'review', label: 'Review' },
@@ -357,6 +359,8 @@ export default function App() {
           </main>
         </>
       )}
+
+      {tab === 'numbers' && <NumbersTab />}
 
       {tab === 'saved' && (
         <main className="page">
