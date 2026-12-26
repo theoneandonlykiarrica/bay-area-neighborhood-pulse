@@ -130,7 +130,7 @@ export function branchesFrom(html: string, city: Branch[]) {
       cost: 'Free',
       eligibility: 'Open to all',
       schedule_text: weekText(hours),
-      what_to_know: ['These are regular hours. Libraries close on some holidays, so check first.', 'Run by San José Public Library.'],
+      what_to_know: ['These are regular hours. Libraries close on some holidays, so check first.', 'Free indoor Wi-Fi. Run by San José Public Library.'],
       tags: ['Free', 'Family-Friendly'],
       source_url: `https://www.sjpl.org/${slug[1]}/`,
       second_source_url: listed ? 'https://data.sanjoseca.gov/dataset/library' : null,
