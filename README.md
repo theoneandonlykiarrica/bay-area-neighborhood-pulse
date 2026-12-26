@@ -40,7 +40,7 @@ A daily job imports each source again and hides listings that are no longer ther
 | Legal aid | [Legal Services Corporation](https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help) | Each office's page |
 | Food | Each place's own website | Found through [Overture Maps](https://docs.overturemaps.org/guides/places/) |
 
-Food listings live in `supabase/functions/_shared/checked.ts`. Each import rereads the place's website and hides the listing if its address, phone or hours are no longer there.
+Food listings, city offices, transit centers and other hand-checked places live in `supabase/functions/_shared/checked.ts`. Each import rereads the official page and hides the listing if its address, phone or hours are no longer there.
 
 ## Built with
 
