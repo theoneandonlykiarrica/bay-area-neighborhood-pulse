@@ -18,6 +18,8 @@ export type Checked = {
   /** The hours and rules as the website words them. */
   proof: string[]
   schedule: string
+  /** Only when the website gives a price. */
+  cost?: string
   eligibility: string
   know: [string, string]
   /** "Free" only when the website says it is free. */
@@ -287,6 +289,7 @@ export const CHECKED: Checked[] = [
     pages: ['https://www.lacocinasf.org/how-the-program-works', 'https://www.lacocinasf.org/commercial-kitchen-rental'],
     proof: ['works exclusively with low and very low income entrepreneurs', 'Requirements for Commercial Rental'],
     schedule: 'Call for hours',
+    cost: 'Kitchen rental: from $30 an hour, 10 hours a month minimum',
     eligibility: 'Training program: low-income food entrepreneurs only. Kitchen rental: apply separately',
     know: ['Its training program helps people start a food business, mainly women, immigrants and people of color.', 'Renting a kitchen needs a business registration, permits and insurance.'],
   },
@@ -358,7 +361,7 @@ export function checkedListing(p: Checked): Found {
     neighborhood: p.neighborhood ?? ZIP_NEIGHBORHOODS[p.address.slice(-5)] ?? '',
     address: p.address,
     phone: p.phone,
-    cost: p.tags?.includes('Free') ? 'Free' : "Website doesn't say. Ask before you go",
+    cost: p.cost ?? (p.tags?.includes('Free') ? 'Free' : "Website doesn't say. Ask before you go"),
     eligibility: p.eligibility,
     schedule_text: p.schedule,
     what_to_know: p.know,
