@@ -1,4 +1,7 @@
-export type KeyNumber = { name: string; phone: string; note: string; source: string }
+import { keywordsOf } from '../../supabase/functions/_shared/domain.ts'
+
+/** `words` are other things people type when they need this number. */
+export type KeyNumber = { name: string; phone: string; note: string; source: string; words?: string }
 
 /** Phone lines without a place to visit. Each number was read on its `source` page, last checked December 25, 2026. */
 export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[] }[] = [
@@ -7,20 +10,21 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
     urgent: true,
     numbers: [
       { name: 'Police, fire or medical emergency', phone: '911', note: 'Call first if anyone is in danger', source: 'https://www.911.gov/' },
-      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', source: 'https://988lifeline.org/' },
+      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', words: 'mental health therapy depression', source: 'https://988lifeline.org/' },
       { name: 'Poison Control', phone: '1-800-222-1222', note: 'Free and confidential', source: 'https://calpoison.org/' },
-      { name: 'National Domestic Violence Hotline', phone: '1-800-799-7233', note: 'Or text START to 88788', source: 'https://www.thehotline.org/get-help/' },
+      { name: 'National Domestic Violence Hotline', phone: '1-800-799-7233', note: 'Or text START to 88788', words: 'abuse', source: 'https://www.thehotline.org/get-help/' },
       { name: 'PG&E gas smell or downed power line', phone: '1-800-743-5000', note: 'Move away and call 911 first', source: 'https://www.pge.com/en/contact-us.html' },
     ],
   },
   {
     title: 'Food, benefits and health coverage',
     numbers: [
-      { name: '211', phone: '211', note: 'Find food, housing and other local help', source: 'https://www.211.org/' },
+      { name: '211', phone: '211', note: 'Find food, shelter, housing and other local help', words: 'homeless rent eviction utility bill', source: 'https://www.211.org/' },
+      { name: 'Santa Clara County shelter hotline', phone: '408-385-2400', note: 'Here4You, 9 AM–7 PM every day', words: 'homeless housing bed', source: 'https://www.homefirstservices.org/get-help' },
       { name: 'CalFresh (food stamps)', phone: '1-877-847-3663', note: 'Help buying groceries', source: 'https://www.cdss.ca.gov/inforesources/calfresh' },
-      { name: 'Covered California', phone: '1-800-300-1506', note: 'Health insurance', source: 'https://www.coveredca.com/get-help' },
+      { name: 'Covered California', phone: '1-800-300-1506', note: 'Health insurance', words: 'medi-cal', source: 'https://www.coveredca.com/get-help' },
       { name: 'Medicare', phone: '1-800-633-4227', note: '24 hours a day, except some federal holidays', source: 'https://www.medicare.gov/talk-to-someone' },
-      { name: 'Social Security', phone: '1-800-772-1213', note: 'Mon–Fri, 8 AM–7 PM', source: 'https://www.ssa.gov/agency/contact/phone.html' },
+      { name: 'Social Security', phone: '1-800-772-1213', note: 'Mon–Fri, 8 AM–7 PM', words: 'ssi retirement', source: 'https://www.ssa.gov/agency/contact/phone.html' },
     ],
   },
   {
@@ -35,7 +39,7 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
   {
     title: 'Getting around',
     numbers: [
-      { name: '511', phone: '511', note: 'Transit and traffic', source: 'https://511.org/' },
+      { name: '511', phone: '511', note: 'Transit and traffic', words: 'bus train bart ferry', source: 'https://511.org/' },
       { name: 'Clipper card', phone: '1-877-878-8883', note: 'Mon–Fri, 7 AM–6 PM. Sat, 9 AM–1 PM', source: 'https://www.clippercard.com/' },
       { name: 'Oakland airport', phone: '510-563-3300', note: 'Main office', source: 'https://www.iflyoak.com/business/contact-us/' },
       { name: 'San José airport', phone: '408-392-3600', note: 'Customer service', source: 'https://www.flysanjose.com/contact' },
@@ -65,3 +69,18 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
     ],
   },
 ]
+
+/** Numbers whose name, note or extra words share a whole word with the search, best match first. */
+export function numbersFor(query: string, limit = 3) {
+  const stem = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
+  const wanted = keywordsOf(query).map(stem)
+  return KEY_NUMBERS.flatMap((g) => g.numbers)
+    .map((n) => {
+      const has = new Set(keywordsOf(`${n.name} ${n.note} ${n.words ?? ''}`).map(stem))
+      return { n, score: wanted.filter((w) => has.has(w)).length }
+    })
+    .filter((x) => x.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, limit)
+    .map((x) => x.n)
+}

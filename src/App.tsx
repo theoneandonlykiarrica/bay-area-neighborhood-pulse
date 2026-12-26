@@ -15,10 +15,11 @@ import {
 import { AccountSheet } from './components/AccountSheet.tsx'
 import { AuthSheet } from './components/AuthSheet.tsx'
 import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
-import { NumbersTab } from './components/NumbersTab.tsx'
+import { NumberList, NumbersTab } from './components/NumbersTab.tsx'
 import { ReviewTab } from './components/ReviewTab.tsx'
 import { SubmitTab } from './components/SubmitTab.tsx'
 import { downloadCalendar } from './lib/format.ts'
+import { numbersFor } from './lib/numbers.ts'
 import { type Group, GROUPS } from './lib/groups.ts'
 import { useAccount, useListings, useSaved, useUser } from './lib/hooks.ts'
 import { callFunction, LISTING_COLUMNS, supabase, tabStore } from './lib/supabase.ts'
@@ -317,6 +318,7 @@ export default function App() {
                       const l = byId.get(r.id)
                       return l ? [card(l, r.reason)] : []
                     })}
+                    query={search.query}
                     onClear={clearSearch}
                   />
                 )}
@@ -418,12 +420,24 @@ export default function App() {
   )
 }
 
-function SearchResults({ cards, onClear }: { cards: React.ReactNode[]; onClear: () => void }) {
-  if (cards.length) return cards
+function SearchResults({ cards, query, onClear }: { cards: React.ReactNode[]; query: string; onClear: () => void }) {
+  const matching = numbersFor(query)
+  const numbers = matching.length || cards.length ? matching : numbersFor('211')
   return (
-    <div className="empty">
-      <p>We didn't find a good match. Try other words or fewer filters.</p>
-      <button type="button" className="button outline" onClick={onClear}>Browse everything</button>
-    </div>
+    <>
+      {cards}
+      {!cards.length && (
+        <div className="empty">
+          <p>We don't have a listing for that yet. Try other words or fewer filters.</p>
+          <button type="button" className="button outline" onClick={onClear}>Browse everything</button>
+        </div>
+      )}
+      {numbers.length > 0 && (
+        <section className="numbers">
+          <h2>Numbers that can help</h2>
+          <NumberList numbers={numbers} />
+        </section>
+      )}
+    </>
   )
 }
