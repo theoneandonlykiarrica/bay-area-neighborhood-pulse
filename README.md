@@ -1,8 +1,50 @@
 # Neighborhood Pulse
 
-A mobile-first directory of San Francisco Bay Area community resources and neighborhood events. React and Vite in front; Supabase for the database, sign-in and Edge Functions.
+A free, open source directory of community resources and events in San Francisco, Oakland, San Jose and Berkeley.
 
-The listings in `supabase/seed.sql` are fictional samples for local development only. Never load them into the hosted project.
+**[Open the app](https://neighborhood-pulse.netlify.app)**
+
+<p>
+  <img src="docs/home.png" width="250" alt="Home screen with a search box and category buttons">
+  <img src="docs/food.png" width="250" alt="Food listings with hours, address and phone">
+  <img src="docs/listing.png" width="250" alt="Full details for one listing">
+</p>
+
+## Why
+
+Benefit and resource websites are often cluttered and hard to sort through. This one puts the hours, address, phone, cost and who can come on every card, and says where the information came from.
+
+## What it does
+
+- **Browse without an account:** food, health care, legal aid, parks, schools, libraries and events, by city or neighborhood.
+- **Search in plain words**, such as "same-day food pantry". AI matches the request to listings already in the directory.
+- **Save places, get directions and add events to a calendar.**
+- **Contribute:** sign in, pick a public username, then comment or submit a listing. AI can fill in the form from pasted text or a flyer photo. An owner reviews every submission before it appears.
+
+## How listings are checked
+
+| Label | Meaning |
+|---|---|
+| Double-checked | Two sources agree on the key details |
+| Official source | The details come from one official source, such as a public dataset or the place's own website |
+
+A daily job imports each source again and hides listings that are no longer there.
+
+| Listings | Source | Checked against |
+|---|---|---|
+| Health centers | [HRSA](https://data.hrsa.gov/data/download?titleFilter=health+center+program+service+delivery) | [National provider registry](https://npiregistry.cms.hhs.gov/) |
+| San Francisco library events | [DataSF](https://data.sf.gov/Economy-and-Community/Our415-Events-and-Activities/8i3s-ih2a) | Each event's page |
+| Public schools | [NCES](https://nces.ed.gov/ccd/schoolsearch/) | |
+| San Francisco parks | [DataSF](https://data.sf.gov/d/gtr9-ntp6) | |
+| San José libraries | [Library hours page](https://www.sjpl.org/locations-table/) | [City of San José](https://data.sanjoseca.gov/dataset/library) |
+| Legal aid | [Legal Services Corporation](https://www.lsc.gov/about-lsc/what-legal-aid/get-legal-help) | Each office's page |
+| Food | Each place's own website | Found through [Overture Maps](https://docs.overturemaps.org/guides/places/) |
+
+Food listings live in `supabase/functions/_shared/checked.ts`. Each import rereads the place's website and hides the listing if its address, phone or hours are no longer there.
+
+## Built with
+
+React, TypeScript and Vite in front. Supabase for the database, sign-in and Edge Functions. Postgres row-level security keeps unreviewed submissions and private account details out of public reach.
 
 ## Run locally
 
@@ -17,6 +59,8 @@ cp .env.example .env.local                             # add the publishable key
 npm run dev
 ```
 
+The listings in `supabase/seed.sql` are fictional samples for local development only. Never load them into the hosted project.
+
 Checks: `npm test`, `npm run lint`, `npm run build`.
 
 ## Deploy
@@ -30,10 +74,18 @@ npx supabase functions deploy
 
 To use another OpenAI-compatible provider, leave out `OPEN_ROUTER_API_KEY` and set `LLM_API_KEY`, `LLM_MODEL` and, unless it's OpenAI, `LLM_BASE_URL`.
 
-Real listings come from the `import-listings` function: health centers from HRSA, checked against the national provider registry, and San Francisco Public Library events from DataSF, checked against each event's page. It also brings in public schools from NCES, San Francisco parks from DataSF, San José library branches from the library's hours page, checked against the city's list, and Bay Area Legal Aid offices from LSC, checked against each office's page. Food listings in `_shared/checked.ts` were found in Overture Maps and filled in from each place's own website; each import rereads those pages and hides a listing whose details are no longer there. Listings both sources agree on show as Double-checked; the rest show as Official source. To refresh them daily, replace `<ref>` in `supabase/schedule_import.sql` and run it once in the SQL editor.
+To load the real listings and refresh them daily, replace `<ref>` in `supabase/schedule_import.sql` and run it once in the SQL editor.
 
 People sign in with Google and pick a public username. Turn Google on under Authentication → Providers; until then the app shows email sign-in. Submitted listings stay hidden until an owner approves them on the Review screen. To make someone an owner, run `insert into private.owners values ('their-email')` in the SQL editor, with the email in lowercase.
 
 Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
 
 The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
+
+## Contributing
+
+Found a wrong phone number or a closed place? Use "Flag Change" in the app or open an issue. Code changes are welcome as pull requests; please run the checks above first.
+
+## License
+
+The code is under the [MIT License](LICENSE). Listing data belongs to the sources above and keeps their terms.
