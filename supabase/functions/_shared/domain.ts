@@ -207,15 +207,26 @@ export function keywordsOf(text: string) {
   return [...new Set(text.toLowerCase().match(/[\p{L}\p{N}-]+/gu) ?? [])].filter((w) => w.length > 1 && !STOP_WORDS.has(w))
 }
 
-export function keywordScore(l: Listing, words: string[]) {
-  const title = l.title.toLowerCase()
-  const body = [l.category, l.city, l.neighborhood, l.cost, l.eligibility, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags]
-    .join(' ')
-    .toLowerCase()
-  return words.reduce((sum, w) => {
-    const stem = w.length > 4 ? w.replace(/s$/, '') : w
-    return sum + (title.includes(stem) ? 2 : 0) + (body.includes(stem) ? 1 : 0)
-  }, 0)
+const stemOf = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
+const searchText = (...parts: string[]) => ` ${parts.join(' ').toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, ' ')}`
+
+/**
+ * Scores listings by the words they share with a search, counting only the start of a word, so "rent" finds "rental" but not "Brentwood".
+ * Rare words count for more, so "shelter" outweighs "center", and `extra` words count half as much as the person's own.
+ */
+export function keywordScores(listings: Listing[], words: string[], extra: string[] = []) {
+  const texts = listings.map((l) => ({
+    title: searchText(l.title),
+    body: searchText(l.category, l.city, l.neighborhood, l.cost, l.eligibility, l.schedule_text, l.transit_note, ...l.what_to_know, ...l.tags),
+  }))
+  const own = new Set(words.map(stemOf))
+  const scores = listings.map(() => 0)
+  for (const stem of new Set([...own, ...extra.map(stemOf)])) {
+    const hits = texts.map(({ title, body }) => (title.includes(` ${stem}`) ? 2 : 0) + (body.includes(` ${stem}`) ? 1 : 0))
+    const rarity = Math.log(1 + listings.length / (1 + hits.filter(Boolean).length))
+    hits.forEach((hit, i) => (scores[i] += hit * rarity * (own.has(stem) ? 1 : 0.5)))
+  }
+  return scores
 }
 
 /** Reads every row, because the database returns at most 1,000 per request. */

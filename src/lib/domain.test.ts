@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CATEGORIES, cleanArea, CITIES, citiesIn, cityNamed, isExpired, isOpenNow, isThisWeekend, isToday, keywordScore, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
+  CATEGORIES, cleanArea, CITIES, citiesIn, cityNamed, isExpired, isOpenNow, isThisWeekend, isToday, keywordScores, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
 import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from './format.ts'
 import citiesSql from '../../supabase/migrations/20261226150000_whole_bay_area.sql?raw'
@@ -79,7 +79,19 @@ it('combines neighborhood and tag filters', () => {
 
 it('scores keyword matches and ignores filler words', () => {
   expect(keywordsOf('I need a food pantry')).toEqual(['food', 'pantry'])
-  expect(keywordScore(base, ['pantry'])).toBeGreaterThan(keywordScore(base, ['workshop']))
+  expect(keywordScores([base], ['pantry'])[0]).toBeGreaterThan(keywordScores([base], ['workshop'])[0])
+})
+
+it('matches the start of words and lets rare words count for more', () => {
+  const titled = (title: string) => ({ ...base, title })
+  const [rental, brentwood] = keywordScores([titled('Rental Help Desk'), titled('Brentwood Library')], ['rent'])
+  expect(rental).toBeGreaterThan(0)
+  expect(brentwood).toBe(0)
+
+  const centers = Array.from({ length: 20 }, (_, i) => titled(`Health Center ${i}`))
+  const [shelter, center] = keywordScores([titled('Night Shelter'), ...centers], ['shelter', 'center'])
+  expect(shelter).toBeGreaterThan(center)
+  expect(keywordScores([titled('Night Shelter'), titled('Food Bank')], ['shelter'], ['bank'])).toSatisfy(([own, extra]: number[]) => own > extra)
 })
 
 it('says Added until a neighbor confirms the listing', () => {

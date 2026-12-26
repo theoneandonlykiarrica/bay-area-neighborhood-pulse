@@ -7,7 +7,7 @@ import {
   EVENT_FILTERS,
   FILTER_TAGS,
   type Filters,
-  keywordScore,
+  keywordScores,
   keywordsOf,
   type Listing,
   matchesEventFilters,
@@ -141,13 +141,13 @@ export default function App() {
       setExtra((prev) => [...prev, ...results.map((r) => r.listing)])
       next = { query: text, status: 'ai', results: results.map((r) => ({ id: r.listing.id, reason: r.reason })) }
     } catch {
-      const words = keywordsOf(text)
+      const found = (listings ?? []).filter((l) => matchesFilters(l, f) && matchesEventFilters(l, events))
+      const scores = keywordScores(found, keywordsOf(text))
       next = {
         query: text,
         status: 'keywords',
-        results: (listings ?? [])
-          .filter((l) => matchesFilters(l, f) && matchesEventFilters(l, events))
-          .map((l) => ({ id: l.id, score: keywordScore(l, words) }))
+        results: found
+          .map((l, i) => ({ id: l.id, score: scores[i] }))
           .filter((r) => r.score > 0)
           .sort((a, b) => b.score - a.score)
           .slice(0, 6)
