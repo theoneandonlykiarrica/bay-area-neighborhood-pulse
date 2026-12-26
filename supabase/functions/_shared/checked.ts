@@ -287,7 +287,7 @@ export const CHECKED: Checked[] = [
     id: 'la-cocina', title: 'La Cocina', category: 'Career & Workshops',
     city: 'San Francisco', neighborhood: 'Mission', address: '2948 Folsom St, San Francisco, CA 94110', phone: '(415) 824-2729',
     pages: ['https://www.lacocinasf.org/how-the-program-works', 'https://www.lacocinasf.org/commercial-kitchen-rental'],
-    proof: ['works exclusively with low and very low income entrepreneurs', 'Requirements for Commercial Rental'],
+    proof: ['works exclusively with low and very low income entrepreneurs', 'Requirements for Commercial Rental', 'Kitchen rental starts at $30/hour', 'Minimum rental commitment: 10 hours per month'],
     schedule: 'Call for hours',
     cost: 'Kitchen rental: from $30 an hour, 10 hours a month minimum',
     eligibility: 'Training program: low-income food entrepreneurs only. Kitchen rental: apply separately',
