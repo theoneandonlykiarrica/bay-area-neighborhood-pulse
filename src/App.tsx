@@ -1,5 +1,5 @@
-import { ArrowRight, Bookmark, CalendarDays, HeartHandshake, LoaderCircle, PlusCircle, UserRound, X } from 'lucide-react'
-import { type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowRight, LoaderCircle, UserRound, X } from 'lucide-react'
+import { type CSSProperties, type FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   type Area,
   AREAS,
@@ -21,10 +21,10 @@ import { useListings, useSaved, useUser } from './lib/hooks.ts'
 import { callFunction, LISTING_COLUMNS, supabase } from './lib/supabase.ts'
 
 const TABS = [
-  { id: 'resources', label: 'Resources', Icon: HeartHandshake },
-  { id: 'events', label: 'Events', Icon: CalendarDays },
-  { id: 'saved', label: 'Saved', Icon: Bookmark },
-  { id: 'submit', label: 'Submit', Icon: PlusCircle },
+  { id: 'resources', label: 'Resources' },
+  { id: 'events', label: 'Events' },
+  { id: 'saved', label: 'Saved' },
+  { id: 'submit', label: 'Submit' },
 ] as const
 type Tab = (typeof TABS)[number]['id']
 
@@ -176,11 +176,12 @@ export default function App() {
   )
 
   const byId = new Map([...extra, ...(listings ?? [])].map((l) => [l.id, l]))
-  const feed = (listings ?? []).filter((l) =>
+  const inGroup = (g: Group, l: Listing) => (g.categories as readonly string[]).includes(l.category)
+  const resources = (listings ?? []).filter((l) => l.type === 'resource' && matchesFilters(l, filters))
+  const feed =
     tab === 'events'
-      ? l.type === 'event' && matchesFilters(l, filters) && matchesEventFilters(l, eventFilters)
-      : l.type === 'resource' && matchesFilters(l, filters) && (!group || (group.categories as readonly string[]).includes(l.category)),
-  )
+      ? (listings ?? []).filter((l) => l.type === 'event' && matchesFilters(l, filters) && matchesEventFilters(l, eventFilters))
+      : resources.filter((l) => !group || inGroup(group, l))
   if (tab === 'events') feed.sort((a, b) => Date.parse(a.event_date!) - Date.parse(b.event_date!))
   else feed.sort((a, b) => Number(!!b.second_source_url) - Number(!!a.second_source_url))
   const feedKey = JSON.stringify([tab, area, tags, eventFilters, group?.label])
@@ -220,12 +221,19 @@ export default function App() {
           <button type="button" className="text-button" onClick={() => setAuth({})}><UserRound size={16} /> Sign in</button>
         )}
       </header>
+      <nav className="tabs" aria-label="Main">
+        {TABS.map(({ id, label }) => (
+          <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
+            {label}
+          </a>
+        ))}
+      </nav>
 
       {browsing && (
         <>
-          <h1 className="ask"><label htmlFor="search">What do you need right now?</label></h1>
-          <div className="searchbar">
-            <form role="search" onSubmit={submitSearch}>
+          <div className="hero">
+            <h1><label htmlFor="search">What do you need right now?</label></h1>
+            <form className="search" role="search" onSubmit={submitSearch}>
               <input
                 id="search"
                 type="text"
@@ -300,9 +308,10 @@ export default function App() {
                 {tab === 'resources' && (
                   <div className="groups" role="group" aria-label="Browse by category">
                     {GROUPS.map((g) => (
-                      <button key={g.label} type="button" aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>
-                        <g.Icon size={22} strokeWidth={1.8} />
-                        {g.label}
+                      <button key={g.label} type="button" style={{ '--group': g.color } as CSSProperties} aria-pressed={group === g} onClick={() => setGroup(group === g ? null : g)}>
+                        <span className="sign"><g.Icon size={20} /></span>
+                        <span>{g.label}</span>
+                        {listings && <small>{resources.filter((l) => inGroup(g, l)).length || ''}</small>}
                       </button>
                     ))}
                   </div>
@@ -368,15 +377,6 @@ export default function App() {
           }}
         />
       </div>
-
-      <nav className="tabs" aria-label="Main">
-        {TABS.map(({ id, label, Icon }) => (
-          <a key={id} href={`#${id}`} aria-current={tab === id ? 'page' : undefined}>
-            <Icon size={22} strokeWidth={tab === id ? 2.3 : 1.8} />
-            {label}
-          </a>
-        ))}
-      </nav>
 
       <div className="toast-area" role="status">
         {toast && (

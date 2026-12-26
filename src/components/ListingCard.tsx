@@ -1,6 +1,8 @@
-import { Bookmark, CalendarPlus, ChevronRight, Clock, ExternalLink, MapPin, Navigation, Phone, Ticket } from 'lucide-react'
-import { isExpired, isFree, isOpenNow, isToday, type Listing } from '../../supabase/functions/_shared/domain.ts'
-import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from '../lib/format.ts'
+import { Bookmark, CalendarPlus, Clock, ExternalLink, MapPin, Navigation, Phone, Ticket } from 'lucide-react'
+import type { CSSProperties } from 'react'
+import { isExpired, isOpenNow, isToday, type Listing } from '../../supabase/functions/_shared/domain.ts'
+import { dateBlock, directionsUrl, downloadCalendar, eventWhen, freshness, fullAddress, phoneLink, scheduleLines, shortAddress } from '../lib/format.ts'
+import { groupOf } from '../lib/groups.ts'
 import { Accuracy } from './Accuracy.tsx'
 import { Sheet } from './Sheet.tsx'
 
@@ -35,19 +37,20 @@ function Status({ listing: l }: { listing: Listing }) {
   )
 }
 
-function Tags({ listing: l }: { listing: Listing }) {
+function Kind({ category }: { category: string }) {
+  const group = groupOf(category)
   return (
-    <div className="tags">
-      <span>{l.category}</span>
-      <span className={isFree(l) ? 'free' : ''}>{l.type === 'event' && isFree(l) ? 'Free' : l.cost}</span>
-    </div>
+    <p className="kind">
+      {group && <span className="sign" style={{ '--group': group.color } as CSSProperties}><group.Icon size={13} /></span>}
+      {category}
+    </p>
   )
 }
 
 function Actions({ listing: l, saved, onSave }: CardProps) {
   return (
     <div className="actions">
-      <a className="button" href={directionsUrl(l)} target="_blank" rel="noreferrer">
+      <a className="button outline" href={directionsUrl(l)} target="_blank" rel="noreferrer">
         <Navigation size={16} /> Get Directions
       </a>
       <button type="button" className="button outline" aria-pressed={saved} onClick={() => onSave(l)}>
@@ -61,7 +64,7 @@ function Actions({ listing: l, saved, onSave }: CardProps) {
 export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?: string; onOpen: (l: Listing) => void }) {
   const l = props.listing
   const date = l.type === 'event' && l.event_date ? dateBlock(l.event_date) : null
-  const when = date ? eventWhen(l) : l.schedule_text
+  const when = date ? eventWhen(l) : scheduleLines(l.schedule_text)
   const phone = l.phone && phoneLink(l.phone)
   return (
     <article className="card">
@@ -78,20 +81,17 @@ export function ListingCard({ reason, onOpen, ...props }: CardProps & { reason?:
           <h3>
             <button type="button" onClick={() => onOpen(l)}>{l.title}</button>
           </h3>
-          <p className="kind">{l.category}</p>
+          <Kind category={l.category} />
         </div>
       </div>
       {reason && <p className="reason">{reason}</p>}
       <ul className="facts">
-        {when && <li><Clock size={18} aria-label="When" /> {when}</li>}
+        {when && <li><Clock size={18} aria-label="When" /> <span className="lines">{when}</span></li>}
         <li><MapPin size={18} aria-label="Where" /> {shortAddress(l)}</li>
         {phone && <li><Phone size={18} aria-label="Phone" /> <a href={phone.href}>{phone.label}</a></li>}
-        <li><Ticket size={18} aria-label="Cost and who can come" /> <span><strong>{l.cost}</strong>{l.eligibility && ` · ${l.eligibility}`}</span></li>
+        <li><Ticket size={18} aria-label="Cost and who can come" /> <span><strong>{l.cost}</strong>{l.eligibility && `. ${l.eligibility}`}</span></li>
       </ul>
       <Actions {...props} />
-      <button type="button" className="text-button more" aria-label={`More about ${l.title}`} onClick={() => onOpen(l)}>
-        More details <ChevronRight size={16} />
-      </button>
     </article>
   )
 }
@@ -103,11 +103,11 @@ export function DetailSheet({ onClose, ...props }: CardProps & { onClose: () => 
     <Sheet label={l.title} onClose={onClose}>
       <Status listing={l} />
       <h2>{l.title}</h2>
-      <Tags listing={l} />
+      <Kind category={l.category} />
       <dl>
         <dt>When</dt>
-        <dd>
-          {l.type === 'event' ? eventWhen(l) : l.schedule_text || 'Hours not listed'}
+        <dd className="lines">
+          {l.type === 'event' ? eventWhen(l) : scheduleLines(l.schedule_text) || 'Hours not listed'}
           {l.type === 'event' && l.schedule_text && <small>{l.schedule_text}</small>}
         </dd>
         <dt>Where</dt>
