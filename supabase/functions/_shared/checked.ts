@@ -284,11 +284,11 @@ export const CHECKED: Checked[] = [
   {
     id: 'la-cocina', title: 'La Cocina', category: 'Career & Workshops',
     city: 'San Francisco', neighborhood: 'Mission', address: '2948 Folsom St, San Francisco, CA 94110', phone: '(415) 824-2729',
-    pages: ['https://www.lacocinasf.org/mission'],
-    proof: ['women, immigrants and people of color', 'affordable kitchen spaces, training'],
+    pages: ['https://www.lacocinasf.org/how-the-program-works', 'https://www.lacocinasf.org/commercial-kitchen-rental'],
+    proof: ['works exclusively with low and very low income entrepreneurs', 'Requirements for Commercial Rental'],
     schedule: 'Call for hours',
-    eligibility: 'Mainly women, immigrants and people of color starting food businesses',
-    know: ['Affordable commercial kitchens and training for people starting a food business.', 'Call to ask how to apply before you visit.'],
+    eligibility: 'Training program: low-income food entrepreneurs only. Kitchen rental: apply separately',
+    know: ['Its training program helps people start a food business, mainly women, immigrants and people of color.', 'Renting a kitchen needs a business registration, permits and insurance.'],
   },
   {
     id: 'gardens-at-lake-merritt', title: 'Gardens at Lake Merritt', category: 'Parks & Outdoors',
