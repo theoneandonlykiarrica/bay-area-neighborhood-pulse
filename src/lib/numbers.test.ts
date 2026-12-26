@@ -12,5 +12,6 @@ it('finds numbers for what people type', () => {
   expect(numbersFor('unemployment').map((n) => n.phone)).toEqual(['1-800-300-5616'])
   expect(numbersFor('911').map((n) => n.phone)).toEqual(['911'])
   expect(numbersFor('call 988').map((n) => n.phone)).toEqual(['988'])
+  for (const q of ['suicidal thoughts', 'I want to kill myself', 'depressed', 'self-harm']) expect(numbersFor(q)[0]?.phone).toBe('988')
   expect(numbersFor('yoga class')).toEqual([])
 })

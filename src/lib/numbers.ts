@@ -10,7 +10,7 @@ export const KEY_NUMBERS: { title: string; urgent?: boolean; numbers: KeyNumber[
     urgent: true,
     numbers: [
       { name: 'Police, fire or medical emergency', phone: '911', note: 'Call first if anyone is in danger', source: 'https://www.911.gov/' },
-      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', words: 'mental health therapy depression', source: 'https://988lifeline.org/' },
+      { name: 'Suicide & Crisis Lifeline', phone: '988', note: 'Emotional support', words: 'suicidal thoughts kill myself self-harm self harm hurt crisis mental health therapy depression depressed anxiety', source: 'https://988lifeline.org/' },
       { name: 'Poison Control', phone: '1-800-222-1222', note: 'Free and confidential', source: 'https://calpoison.org/' },
       { name: 'National Domestic Violence Hotline', phone: '1-800-799-7233', note: 'Or text START to 88788', words: 'abuse', source: 'https://www.thehotline.org/get-help/' },
       { name: 'PG&E gas smell or downed power line', phone: '1-800-743-5000', note: 'Move away and call 911 first', source: 'https://www.pge.com/en/contact-us.html' },
