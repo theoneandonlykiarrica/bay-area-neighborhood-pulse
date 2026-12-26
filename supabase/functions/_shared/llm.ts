@@ -12,7 +12,8 @@ function provider() {
       model: model || 'qwen/qwen4-35b-a3b',
       base: 'https://openrouter.ai/api/v1',
       // Fast hosts that honor the JSON schema and don't keep or train on what people type.
-      options: { reasoning: { effort: 'low' }, provider: { sort: 'throughput', require_parameters: true, data_collection: 'deny' } },
+      // OpenRouter sets aside credit for the longest answer allowed, so a limit lets more searches run at once.
+      options: { max_tokens: 4000, reasoning: { effort: 'low' }, provider: { sort: 'throughput', require_parameters: true, data_collection: 'deny' } },
     }
   }
   return { key: Deno.env.get('LLM_API_KEY'), model, base: Deno.env.get('LLM_BASE_URL') || 'https://api.openai.com/v1' }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  CATEGORIES, cleanArea, CITIES, citiesIn, cityNamed, isExpired, isOpenNow, isThisWeekend, isToday, keywordScores, keywordsOf, type Listing, matchesFilters, sfLocalToIso, sfTimeExists,
+  CATEGORIES, cleanArea, CITIES, citiesIn, cityNamed, isExpired, isOpenNow, isThisWeekend, isToday, keywordScores, keywordsOf, type Listing, matchesFilters, namedLike, sfLocalToIso, sfTimeExists,
 } from '../../supabase/functions/_shared/domain.ts'
 import { calendarFile, eventWhen, freshness, fullAddress, phoneLink, shortAddress } from './format.ts'
 import citiesSql from '../../supabase/migrations/20261226150000_whole_bay_area.sql?raw'
@@ -80,6 +80,13 @@ it('combines neighborhood and tag filters', () => {
 it('scores keyword matches and ignores filler words', () => {
   expect(keywordsOf('I need a food pantry')).toEqual(['food', 'pantry'])
   expect(keywordScores([base], ['pantry'])[0]).toBeGreaterThan(keywordScores([base], ['workshop'])[0])
+})
+
+it('spots places named for the search', () => {
+  const bank = { ...base, title: 'Alameda County Community Food Bank' }
+  expect(namedLike(bank, keywordsOf('food banks near me'))).toBe(true)
+  expect(namedLike(bank, keywordsOf('food stamps'))).toBe(false)
+  expect(namedLike(bank, keywordsOf('near me'))).toBe(false)
 })
 
 it('matches the start of words and lets rare words count for more', () => {
