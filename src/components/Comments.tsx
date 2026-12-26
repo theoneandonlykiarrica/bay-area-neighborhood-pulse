@@ -5,16 +5,11 @@ import { supabase, tabStore } from '../lib/supabase.ts'
 type Comment = { id: string; username: string; body: string; created_at: string; mine: boolean }
 export type Viewer = { signedIn: boolean; username: string | null; isOwner: boolean; askForUsername: () => void }
 
-const DRAFT_KEY = 'np.comment'
-
 type Props = { listingId: string; viewer: Viewer; askToSignIn: (reason: string) => void }
 
 export function Comments({ listingId, viewer, askToSignIn }: Props) {
   const [comments, setComments] = useState<Comment[] | null>(null)
-  const [body, setBody] = useState(() => {
-    const draft = tabStore.get<{ listingId: string; body: string }>(DRAFT_KEY)
-    return draft?.listingId === listingId ? draft.body : ''
-  })
+  const [body, setBody] = useState(() => tabStore.get<string>(`np.comment.${listingId}`) ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [reported, setReported] = useState<string[]>([])
@@ -28,7 +23,7 @@ export function Comments({ listingId, viewer, askToSignIn }: Props) {
     void load()
   }, [load, viewer.signedIn, viewer.username])
 
-  useEffect(() => tabStore.set(DRAFT_KEY, { listingId, body }), [listingId, body])
+  useEffect(() => tabStore.set(`np.comment.${listingId}`, body), [listingId, body])
 
   async function run(action: PromiseLike<{ error: { code: string; message: string } | null }>) {
     setBusy(true)

@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react'
-import { supabase } from '../lib/supabase.ts'
+import { supabase, tabStore } from '../lib/supabase.ts'
 import { Sheet } from './Sheet.tsx'
 
 type Props = { username: string | null; onSaved: (username: string) => void; onClose: () => void }
@@ -19,6 +19,13 @@ export function AccountSheet({ username, onSaved, onClose }: Props) {
     if (error) return setError(error.code === 'P0001' ? error.message : "That didn't save. Please try again.")
     onSaved(data as string)
     onClose()
+  }
+
+  /** Reloads so the next person on this device can't see unsent drafts. */
+  async function signOut() {
+    await supabase.auth.signOut()
+    tabStore.clear()
+    window.location.reload()
   }
 
   return (
@@ -44,7 +51,7 @@ export function AccountSheet({ username, onSaved, onClose }: Props) {
         {error && <p className="error" role="alert">{error}</p>}
         <button className="button wide" disabled={busy || name.trim() === username}>{busy ? 'One moment…' : 'Save username'}</button>
       </form>
-      <button type="button" className="text-button quiet" onClick={() => { void supabase.auth.signOut(); onClose() }}>Sign out</button>
+      <button type="button" className="text-button quiet" onClick={() => void signOut()}>Sign out</button>
     </Sheet>
   )
 }
