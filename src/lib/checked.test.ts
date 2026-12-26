@@ -17,6 +17,7 @@ it('has valid, unique entries', () => {
   for (const p of CHECKED) {
     const l = checkedListing(p)
     expect(CATEGORIES).toContain(l.category)
+    for (const page of p.pages) expect(page).toMatch(/^https:/)
     expect(cleanArea(l.city, l.neighborhood).neighborhood ?? '').toBe(l.neighborhood)
     expect(l.schedule_text!.length).toBeLessThanOrEqual(100)
   }
