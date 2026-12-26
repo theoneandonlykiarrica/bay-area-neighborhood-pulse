@@ -1,5 +1,6 @@
 import { CITIES, type Listing, sfLocalToIso, sfParts } from '../_shared/domain.ts'
 import { admin, PublicError, readJson, serve } from '../_shared/http.ts'
+import { CHECKED, checkedListing, missingFrom } from '../_shared/checked.ts'
 import { type Branch, branchesFrom, LEGAL_OFFICES, legalOfficeFrom, type Park, parkFrom, parkName, type School, schoolFrom } from '../_shared/places.ts'
 import { eventFrom, healthCenterFrom, pageConfirms, parseCsvLine, providerFor, type CityEvent, type Provider, type Row } from '../_shared/sources.ts'
 
@@ -150,13 +151,35 @@ async function legalAid() {
   return offices.filter((l) => l !== null)
 }
 
-const JOBS = {
+/** A website that can't be opened keeps its listing as it was; one that changed its details loses it until someone looks. */
+async function checkedPlaces() {
+  const kept: string[] = []
+  const rows = await mapLimit(CHECKED, 6, async (place) => {
+    const listing = checkedListing(place)
+    try {
+      const html = await Promise.all(place.pages.map(async (url) => (await get(url, 1)).text()))
+      const missing = missingFrom(place, html)
+      if (!missing.length) return listing
+      console.warn(`${place.id} no longer says: ${missing.join(' | ')}`)
+    } catch (error) {
+      console.warn(`${place.id} couldn't be checked: ${error}`)
+      kept.push(listing.external_id)
+    }
+    return null
+  })
+  return { rows: rows.filter((l) => l !== null), kept }
+}
+
+type Job = { prefix: string; atLeast: number; run: (now: Date) => Promise<Imported[] | { rows: Imported[]; kept: string[] }> }
+
+const JOBS: Record<string, Job> = {
   'health-centers': { prefix: 'hrsa:', atLeast: 100, run: healthCenters },
   'library-events': { prefix: 'our415:', atLeast: 1, run: libraryEvents },
   schools: { prefix: 'nces:', atLeast: 300, run: schools },
   parks: { prefix: 'sfparks:', atLeast: 100, run: parks },
   'san-jose-libraries': { prefix: 'sjpl:', atLeast: 15, run: sanJoseLibraries },
   'legal-aid': { prefix: 'lsc:', atLeast: 1, run: legalAid },
+  'checked-places': { prefix: 'checked:', atLeast: 1, run: checkedPlaces },
 }
 
 serve(async (req) => {
@@ -165,11 +188,12 @@ serve(async (req) => {
   if (tokenError) throw tokenError
   if (!allowed) throw new PublicError(401, 'not_allowed', 'This import needs a valid token.')
   const { source } = await readJson(req, 1000)
-  const job = JOBS[source as keyof typeof JOBS]
+  const job = Object.hasOwn(JOBS, String(source)) ? JOBS[String(source)] : null
   if (!job) throw new PublicError(400, 'bad_request', `Choose one of: ${Object.keys(JOBS).join(', ')}.`)
 
   const now = new Date()
-  const rows: Imported[] = await job.run(now)
+  const result = await job.run(now)
+  const { rows, kept } = Array.isArray(result) ? { rows: result, kept: [] } : result
   // A sudden drop means the source broke, so keep what we have.
   if (rows.length < job.atLeast) throw new Error(`Only ${rows.length} rows from ${source}`)
   const checkedAt = now.toISOString()
@@ -181,6 +205,7 @@ serve(async (req) => {
   const { error: hideError, count } = await db.from('listings').update({ imported_at: null }, { count: 'exact' })
     .like('external_id', `${job.prefix}%`).lt('imported_at', checkedAt)
     .or(`type.eq.resource,event_date.gt.${checkedAt}`)
+    .not('external_id', 'in', `(${kept.join(',')})`)
   if (hideError) throw hideError
-  return { imported: rows.length, double_checked: rows.filter((r) => r.second_source_url).length, hidden: count }
+  return { imported: rows.length, double_checked: rows.filter((r) => r.second_source_url).length, hidden: count, unreachable: kept }
 })
