@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { branchesFrom, LEGAL_OFFICES, legalOfficeFrom, parkFrom, schoolFrom, weekText } from '../../supabase/functions/_shared/places.ts'
 
 const school = {
-  NCESSCH: '1', SCH_NAME: 'Rosa Parks Elementary', LSTREET1: '920 Allston Way', LCITY: 'Berkeley', LZIP: '94710', PHONE: '(510) 644-8812', SURVYEAR: '2024-2025',
+  NCESSCH: '1', SCH_NAME: 'Rosa Parks Elementary', LSTREET1: '920 Allston Way', LCITY: 'Berkeley', NMCNTY: 'Alameda County', LZIP: '94710', PHONE: '(510) 644-8812', SURVYEAR: '2024-2025',
   LEA_NAME: 'Berkeley Unified', SY_STATUS_TEXT: 'Open', SCHOOL_TYPE_TEXT: 'Regular School', GSLO: 'KG', GSHI: '05', CHARTER_TEXT: 'No', LATCOD: '', LONCOD: '',
 }
 const park = { property_id: '1', property_name: 'Glen Canyon Park', propertytype: 'Regional Park', ownership: 'Recreation & Park', address: '70 Elk St', city: 'San Francisco', zipcode: '94131' }
@@ -11,6 +11,7 @@ it('imports open schools with their grades', () => {
   expect(schoolFrom(school)).toMatchObject({ eligibility: 'Grades K to 5. Call to ask about enrolling', neighborhood: 'West Berkeley' })
   expect(schoolFrom({ ...school, SY_STATUS_TEXT: 'New' })).not.toBeNull()
   expect(schoolFrom({ ...school, SY_STATUS_TEXT: 'Inactive' })).toBeNull()
+  expect(schoolFrom({ ...school, LCITY: 'Petaluma', NMCNTY: 'Marin County' })).toBeNull()
   expect(schoolFrom({ ...school, SCH_NAME: 'Home and Hospital Program' })).toBeNull()
 })
 

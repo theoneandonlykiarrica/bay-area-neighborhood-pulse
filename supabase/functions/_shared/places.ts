@@ -1,4 +1,4 @@
-import { cityNamed } from './domain.ts'
+import { citiesIn, cityNamed } from './domain.ts'
 import { digits, type Found, plain, type Row, SF_NAMES, ZIP_NEIGHBORHOODS, zipNeighborhood } from './sources.ts'
 
 export type School = Row & { LATCOD: string; LONCOD: string }
@@ -20,7 +20,8 @@ const grade = (g: string) => (g === 'KG' ? 'K' : String(Number(g)))
 export function schoolFrom(s: School, sfNeighborhood = ''): Found | null {
   const city = cityNamed(s.LCITY)
   if (
-    !city || !['Open', 'New'].includes(s.SY_STATUS_TEXT) || s.SCHOOL_TYPE_TEXT === 'Special Education School' ||
+    // Some mailing addresses use a city in the next county, which would put the school under the wrong county.
+    !city || !citiesIn(s.NMCNTY).includes(city) || !['Open', 'New'].includes(s.SY_STATUS_TEXT) || s.SCHOOL_TYPE_TEXT === 'Special Education School' ||
     /independent study|home and hospital|court|sheriff|special ed|young adult|virtual|online/i.test(s.SCH_NAME) ||
     !/^\d/.test(s.LSTREET1) || digits(s.PHONE).length !== 10
   ) return null
