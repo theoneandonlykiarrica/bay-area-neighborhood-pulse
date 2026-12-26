@@ -208,7 +208,11 @@ export function keywordsOf(text: string) {
 }
 
 const stemOf = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
-const searchText = (...parts: string[]) => ` ${parts.join(' ').toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, ' ')}`
+/** Hyphenated words are kept whole, split and joined, so "income" finds "low-income" and "wifi" finds "Wi-Fi". */
+const searchText = (...parts: string[]) => {
+  const text = ` ${parts.join(' ').toLowerCase().replace(/[^\p{L}\p{N}-]+/gu, ' ')}`
+  return text + text.replaceAll('-', ' ') + text.replaceAll('-', '')
+}
 
 /**
  * Scores listings by the words they share with a search, counting only the start of a word, so "rent" finds "rental" but not "Brentwood".

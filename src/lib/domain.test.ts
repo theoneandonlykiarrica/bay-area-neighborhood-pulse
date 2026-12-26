@@ -88,6 +88,9 @@ it('matches the start of words and lets rare words count for more', () => {
   expect(rental).toBeGreaterThan(0)
   expect(brentwood).toBe(0)
 
+  const hyphenated = [{ ...base, eligibility: 'Low-income families', what_to_know: ['Free Wi-Fi', 'Quiet'] as [string, string] }]
+  for (const word of ['income', 'low-income', 'wifi', 'wi-fi']) expect(keywordScores(hyphenated, [word])[0]).toBeGreaterThan(0)
+
   const centers = Array.from({ length: 20 }, (_, i) => titled(`Health Center ${i}`))
   const [shelter, center] = keywordScores([titled('Night Shelter'), ...centers], ['shelter', 'center'])
   expect(shelter).toBeGreaterThan(center)
