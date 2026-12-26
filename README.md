@@ -82,6 +82,26 @@ Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set.
 
 The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
 
+## Make a version for your city
+
+Copy or fork the repo, then create your own Supabase project, hosting, AI key and Google sign-in as described above. Your version shares nothing with the Bay Area one.
+
+1. **Cities and neighborhoods:** edit `AREAS` in `supabase/functions/_shared/domain.ts`. The database checks city names too, so add a migration that replaces the `listings_city_check` constraint and the column's default city from `supabase/migrations/20261225023302_cities.sql`.
+2. **Time zone:** search the code for `America/Los_Angeles` and replace it. In the database, add a migration that changes the default of `listing_reports.reported_on`.
+3. **Wording:** search for `Bay Area` in `index.html`, `src` and `supabase/functions`. The AI prompts mention it too.
+4. **Listings:** the import jobs are in `JOBS` in `supabase/functions/import-listings/index.ts`. Remove the ones you don't use there and in `supabase/schedule_import.sql`.
+
+| Job | For another city |
+|---|---|
+| `health-centers`, `schools` | National data. Change the `CA` filters and addresses, the San Francisco neighborhood lookup and the ZIP code neighborhoods in `_shared/sources.ts` |
+| `legal-aid` | National data. Replace the organization name and `LEGAL_OFFICES` in `_shared/places.ts` with your local offices |
+| `library-events`, `parks`, `san-jose-libraries` | Local data. Write a new job for your city's own sources |
+| `checked-places` | Replace the places in `_shared/checked.ts` with ones you have checked on their own websites |
+
+Each job has an `atLeast` number and stops if a source returns fewer listings than that. Lower it for a smaller city. Check each new source's terms before reusing its data, and update the tests in `src/lib` to match your places.
+
+Keep the copyright notice in `LICENSE`.
+
 ## Contributing
 
 Found a wrong phone number or a closed place? Use "Flag Change" in the app or open an issue. Code changes are welcome as pull requests; please run the checks above first.
