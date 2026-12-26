@@ -23,11 +23,14 @@ it('finds a number by the number itself, but not in a street address', () => {
   expect(phones('1 (800) 222-1222')).toEqual(['1-800-222-1222'])
   expect(phones('food near 911 Main Street')).toContain('211')
   expect(phones('food near 911 Main Street')).not.toContain('911')
+  expect(phones('food near 911 Broadway')).toContain('211')
+  expect(phones('help with $911 rent')).toEqual(['211'])
 })
 
 it('shows 988 for a crisis and not for common words', () => {
   for (const q of ['suicidal thoughts', 'I want to kill myself', 'depressed', 'self-harm', 'I want to hurt myself', 'I want to die', 'thoughts of ending my life', 'take my own life'])
     expect(phones(q)[0]).toBe('988')
+  expect(phones('I want to die, is 211 the right number?')).toEqual(['988', '211'])
   for (const q of ['I hurt my ankle', 'self defense class', 'health clinic', 'child support']) expect(phones(q)).not.toContain('988')
 })
 

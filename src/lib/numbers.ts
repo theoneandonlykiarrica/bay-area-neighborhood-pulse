@@ -76,22 +76,24 @@ const NON_EMERGENCY = /\bnon[\s-]?emergency\b/gi
 const CRISIS = /\bself[\s-]?harm|\b(kill|hurt|harm|cut)(ing|ting)? myself\b|\b(end|ending|take|taking) (my (own )?life|it all)\b|\bwant to die\b/i
 const FILLER = new Set(['support', 'help', 'line', 'hotline', 'call', 'phone', 'number'])
 
-/** The numbers a search names, or else those whose name or extra words share a whole word with it, best match first. */
+/** Numbers the search names, then those whose name or extra words share a whole word with it. A crisis always gets 988 first. */
 export function numbersFor(query: string, limit = 3) {
   const calm = query.search(NON_EMERGENCY) >= 0
-  const all = KEY_NUMBERS.flatMap((g) => g.numbers).filter((n) => !(calm && n.phone === '911'))
+  const crisis = CRISIS.test(query)
   const text = query.replace(ADDRESS, ' ').replace(NON_EMERGENCY, ' ')
-  const named = all.filter(({ phone }) =>
-    phone.length === 3 ? new RegExp(`\\b${phone}\\b(?!-)`).test(text) : text.replace(/\D/g, '').includes(phone.replace(/\D/g, '').slice(-10)))
-  if (named.length) return named
-
   const stem = (w: string) => (w.length > 4 ? w.replace(/s$/, '') : w)
   const wordsIn = (t: string) => keywordsOf(t).filter((w) => !FILLER.has(w)).map(stem)
-  const wanted = wordsIn(CRISIS.test(text) ? `suicidal ${text}` : text)
-  return all
+  const wanted = wordsIn(text)
+  const named = (phone: string) =>
+    phone.length === 3
+      ? new RegExp(`(?<![$\\d-])\\b${phone}\\b(?!-)`).test(text)
+      : text.replace(/\D/g, '').includes(phone.replace(/\D/g, '').slice(-10))
+  return KEY_NUMBERS.flatMap((g) => g.numbers)
+    .filter((n) => !(calm && n.phone === '911'))
     .map((n) => {
       const has = new Set(wordsIn(`${n.name} ${n.words ?? ''}`))
-      return { n, score: wanted.filter((w) => has.has(w)).length }
+      const shared = wanted.filter((w) => has.has(w)).length
+      return { n, score: shared + (named(n.phone) ? 100 : 0) + (crisis && n.phone === '988' ? 1000 : 0) }
     })
     .filter((x) => x.score > 0)
     .sort((a, b) => b.score - a.score)
