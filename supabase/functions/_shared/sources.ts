@@ -37,8 +37,8 @@ export function providerFor(row: Row, providers: Provider[]) {
   if (phone.length !== 10) return undefined
   return providers.find((p) => p.addresses.some((a) =>
     a.address_purpose === 'LOCATION' &&
-    streetKey(a.address_1) === streetKey(row['Site Address']) &&
-    digits(a.telephone_number) === phone))
+    digits(a.telephone_number) === phone &&
+    streetKey(a.address_1) === streetKey(row['Site Address'])))
 }
 
 const ACRONYMS = new Set('AACI AHS CHPY LMC NEMS SF SFCHC UCSF VHC WIC'.split(' '))
