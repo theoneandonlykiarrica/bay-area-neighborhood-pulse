@@ -1,4 +1,4 @@
-import { Camera, Sparkles, X } from 'lucide-react'
+import { Camera, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useState } from 'react'
 import {
   AREAS,
@@ -199,7 +199,7 @@ export function SubmitTab({ signedIn, askToSignIn, onPublished }: Props) {
     <main className="page">
       <h1>Share something good</h1>
       <section className="quickfill">
-        <h2><Sparkles size={18} /> AI Quick-Fill</h2>
+        <h2>AI Quick-Fill</h2>
         <label htmlFor="source">Paste the text of a post or web page, or add a photo of a flyer.</label>
         <textarea id="source" rows={3} maxLength={8000} value={source} onChange={(e) => setSource(e.target.value)} placeholder="Free art class this Saturday at 11 AM…" />
         {photo && (

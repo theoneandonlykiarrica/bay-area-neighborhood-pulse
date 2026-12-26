@@ -88,3 +88,7 @@ export function downloadCalendar(l: Listing) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
+
+/** Puts each group of days on its own line, such as "Mon 1 PM – 7 PM; Tue–Thu 10 AM – 7 PM". */
+export const scheduleLines = (text: string) =>
+  text.split('; ').every((part) => /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)/.test(part)) ? text.replaceAll('; ', '\n') : text
