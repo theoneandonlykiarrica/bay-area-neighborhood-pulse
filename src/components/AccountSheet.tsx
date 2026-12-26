@@ -23,7 +23,8 @@ export function AccountSheet({ username, onSaved, onClose }: Props) {
 
   /** Reloads so the next person on this device can't see unsent drafts. */
   async function signOut() {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+    if (error) return setError("That didn't sign you out. Please try again.")
     tabStore.clear()
     window.location.reload()
   }
