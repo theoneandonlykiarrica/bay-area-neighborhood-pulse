@@ -22,11 +22,11 @@ export function ReviewTab({ onApproved }: { onApproved: () => void }) {
     void load()
   }, [load])
 
-  async function run(action: PromiseLike<{ error: unknown }>) {
+  async function run(action: PromiseLike<{ error: { code: string; message: string } | null }>) {
     setBusy(true)
     setError('')
     const { error } = await action
-    if (error) setError("That didn't go through. Please try again.")
+    if (error) setError(error.code === 'P0001' ? error.message : "That didn't go through. Please try again.")
     await load()
     setBusy(false)
     return !error

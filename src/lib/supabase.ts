@@ -18,10 +18,16 @@ export const tabStore = {
       return null
     }
   },
-  set: (key: string, value: unknown) => sessionStorage.setItem(key, JSON.stringify(value)),
+  set(key: string, value: unknown) {
+    try {
+      sessionStorage.setItem(key, JSON.stringify(value))
+    } catch {
+      // Storage is blocked or full, so nothing is kept.
+    }
+  },
   take<T>(key: string): T | null {
     const value = tabStore.get<T>(key)
-    sessionStorage.removeItem(key)
+    if (value !== null) sessionStorage.removeItem(key)
     return value
   },
 }

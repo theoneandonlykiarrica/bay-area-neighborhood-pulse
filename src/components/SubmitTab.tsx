@@ -59,6 +59,7 @@ type Sent = { id: string; title: string; status: 'pending' | 'approved' | 'rejec
 
 const STATUS: Record<Sent['status'], string> = { pending: 'Waiting for review', approved: 'Published', rejected: 'Not published' }
 const DRAFT_KEY = 'np.draft'
+const PHOTO_KEY = 'np.photo'
 
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -106,7 +107,7 @@ export function SubmitTab({ signedIn, askToSignIn, onSent }: Props) {
   const [d, setD] = useState<Draft>(() => ({ ...blank, ...tabStore.get<{ d: Draft }>(DRAFT_KEY)?.d }))
   const [source, setSource] = useState(() => tabStore.get<{ source: string }>(DRAFT_KEY)?.source ?? '')
   const [mine, setMine] = useState<Sent[]>([])
-  const [photo, setPhoto] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<string | null>(() => tabStore.get(PHOTO_KEY))
   const [busy, setBusy] = useState<'fill' | 'publish' | null>(null)
   const [fillNote, setFillNote] = useState<{ ok: boolean; text: string } | null>(null)
   const [error, setError] = useState('')
@@ -115,6 +116,7 @@ export function SubmitTab({ signedIn, askToSignIn, onSent }: Props) {
     set({ hours: d.hours.map((h, j) => (j === i ? { ...h, ...change } : h)) })
 
   useEffect(() => tabStore.set(DRAFT_KEY, { d, source }), [d, source])
+  useEffect(() => tabStore.set(PHOTO_KEY, photo), [photo])
 
   const loadMine = useCallback(async () => {
     const { data } = await supabase.rpc('my_submissions')
