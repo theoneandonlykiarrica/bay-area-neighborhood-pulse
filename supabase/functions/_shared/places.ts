@@ -1,4 +1,4 @@
-import { CITIES } from './domain.ts'
+import { cityNamed } from './domain.ts'
 import { digits, type Found, plain, type Row, SF_NAMES, ZIP_NEIGHBORHOODS, zipNeighborhood } from './sources.ts'
 
 export type School = Row & { LATCOD: string; LONCOD: string }
@@ -18,7 +18,7 @@ const grade = (g: string) => (g === 'KG' ? 'K' : String(Number(g)))
 
 /** Null for closed schools and programs families can't enroll in directly. */
 export function schoolFrom(s: School, sfNeighborhood = ''): Found | null {
-  const city = CITIES.find((c) => c === s.LCITY)
+  const city = cityNamed(s.LCITY)
   if (
     !city || !['Open', 'New'].includes(s.SY_STATUS_TEXT) || s.SCHOOL_TYPE_TEXT === 'Special Education School' ||
     /independent study|home and hospital|court|sheriff|special ed|young adult|virtual|online/i.test(s.SCH_NAME) ||

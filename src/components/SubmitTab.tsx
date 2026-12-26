@@ -2,8 +2,8 @@ import { Camera, X } from 'lucide-react'
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react'
 import {
   AREAS,
+  COUNTIES,
   CATEGORIES,
-  CITIES,
   type HoursRow,
   MAX_HOURS_ROWS,
   PHONE_PATTERN,
@@ -267,11 +267,13 @@ export function SubmitTab({ signedIn, askToSignIn, onSent }: Props) {
           <Field label="City">
             <select required value={d.city} onChange={(e) => set({ city: e.target.value, neighborhood: '' })}>
               <option value="" disabled>Choose one</option>
-              {CITIES.map((c) => <option key={c}>{c}</option>)}
+              {Object.entries(COUNTIES).map(([county, cities]) => (
+                <optgroup key={county} label={`${county} County`}>{cities.map((c) => <option key={c}>{c}</option>)}</optgroup>
+              ))}
             </select>
           </Field>
           <Field label="Neighborhood (optional)">
-            <select disabled={!d.city} value={d.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })}>
+            <select disabled={!AREAS[d.city]} value={d.neighborhood} onChange={(e) => set({ neighborhood: e.target.value })}>
               <option value="">Not listed</option>
               {(AREAS[d.city] ?? []).map((n) => <option key={n}>{n}</option>)}
             </select>

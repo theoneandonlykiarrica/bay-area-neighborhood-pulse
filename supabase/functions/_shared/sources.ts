@@ -1,4 +1,4 @@
-import { CITIES, type Listing, sfLocalToIso } from './domain.ts'
+import { cityNamed, type Listing, sfLocalToIso } from './domain.ts'
 
 export type Row = Record<string, string>
 export type Provider = {
@@ -77,7 +77,7 @@ const HELD = new Set([
 
 /** Null for sites the public can't simply visit, such as mobile units, school clinics and shelters. */
 export function healthCenterFrom(row: Row, sfNeighborhood = ''): Found | null {
-  const city = CITIES.find((c) => c.toLowerCase() === row['Site City'].toLowerCase())
+  const city = cityNamed(row['Site City'])
   const name = titleCase(row['Site Name'])
   if (
     !city || HELD.has(row['BPHC Assigned Number']) || row['Site State Abbreviation'] !== 'CA' || row['Site Status Description'] !== 'Active' ||
