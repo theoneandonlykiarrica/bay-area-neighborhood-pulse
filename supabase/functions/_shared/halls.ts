@@ -23,7 +23,7 @@ const HALLS: Hall[] = [
   ['Moraga', '329 Rheem Blvd, Moraga, CA 94556', '(925) 888-7050', 'https://www.moraga.ca.us/'],
   ['Oakley', '3231 Main St, Oakley, CA 94561', '(925) 625-7000', 'https://www.oakleyca.gov/', 'City Hall Hours Monday through Thursday 8:30am to 5pm', 'Mon–Thu, 8:30 AM–5 PM'],
   ['Orinda', '22 Orinda Way, Orinda, CA 94563', '(925) 253-4220', 'https://www.cityoforinda.gov/'],
-  ['Pinole', '2131 Pear St, Pinole, CA 94564', '(510) 724-9000', 'https://www.pinole.gov/services/contact-us/', 'Office Hours M-F 8:00 AM – 4:30 PM', 'Mon–Fri, 8 AM–4:30 PM'],
+  ['Pinole', '2131 Pear St, Pinole, CA 94564', '(510) 724-9000', 'https://www.pinole.gov/services/contact-us/', 'Office Hours M-F 8:00 AM – 4:30 PM City Hall is closed to the public on Fridays', 'Mon–Thu, 8 AM–4:30 PM. Closed to the public on Fridays'],
   ['Pittsburg', '65 Civic Ave, Pittsburg, CA 94565', '(925) 252-6900', 'https://www.pittsburgca.gov/how-do-i/contact-the-city/department-directory'],
   ['Pleasant Hill', '100 Gregory Lane, Pleasant Hill, CA 94523', '(925) 671-5270', 'https://www.phillca.gov/'],
   ['San Ramon', '7000 Bollinger Canyon Rd, San Ramon, CA 94583', '(925) 973-2500', 'https://www.sanramon.ca.gov/'],
