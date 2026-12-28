@@ -178,7 +178,7 @@ export function isFree(l: Pick<Listing, 'cost' | 'tags'>) {
   return l.tags.includes('Free') || /^free\b/i.test(l.cost)
 }
 
-export function matchesFilters(l: Listing, f: Filters, now = new Date()) {
+export function matchesFilters(l: Pick<Listing, 'type' | 'city' | 'neighborhood' | 'cost' | 'tags' | 'hours' | 'event_date' | 'event_end'>, f: Filters, now = new Date()) {
   if (f.city && !citiesIn(f.city).includes(l.city)) return false
   if (f.neighborhood && l.neighborhood !== f.neighborhood) return false
   return f.tags.every((t) => (t === OPEN_NOW ? isOpenNow(l, now) : t === 'Free' ? isFree(l) : l.tags.includes(t)))

@@ -1,6 +1,6 @@
 import { Clock, ExternalLink, Globe, LoaderCircle, MapPin, Navigation, Phone, Ticket } from 'lucide-react'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import type { Listing } from '../../supabase/functions/_shared/domain.ts'
+import type { Filters, Listing } from '../../supabase/functions/_shared/domain.ts'
 import type { WebListing } from '../../supabase/functions/_shared/lookup.ts'
 import { directionsUrl, phoneLink, scheduleLines, shortAddress } from '../lib/format.ts'
 import { callFunction } from '../lib/supabase.ts'
@@ -8,7 +8,7 @@ import { callFunction } from '../lib/supabase.ts'
 type Found = { listed: Listing[]; waiting: WebListing[] }
 type Props = {
   query: string
-  city: string | null
+  filters: Filters
   empty: boolean
   shownIds: string[]
   onListed: (l: Listing[]) => void
@@ -16,7 +16,7 @@ type Props = {
 }
 
 /** Looks for places the directory is missing. New ones wait for the owner, so they are marked as not reviewed. */
-export function WebLookup({ query, city, empty, shownIds, onListed, card }: Props) {
+export function WebLookup({ query, filters, empty, shownIds, onListed, card }: Props) {
   const [state, setState] = useState<'idle' | 'loading' | 'done'>('idle')
   const [found, setFound] = useState<Found>({ listed: [], waiting: [] })
   const [error, setError] = useState('')
@@ -32,7 +32,7 @@ export function WebLookup({ query, city, empty, shownIds, onListed, card }: Prop
     setState('loading')
     setError('')
     try {
-      const result = await callFunction<Found>('lookup-listings', { query, city })
+      const result = await callFunction<Found>('lookup-listings', { query, ...filters })
       if (!mounted.current) return
       onListed(result.listed)
       setFound(result)

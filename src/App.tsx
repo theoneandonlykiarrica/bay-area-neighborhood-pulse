@@ -12,6 +12,7 @@ import {
   type Listing,
   matchesEventFilters,
   matchesFilters,
+  OPEN_NOW,
 } from '../supabase/functions/_shared/domain.ts'
 import { AccountSheet } from './components/AccountSheet.tsx'
 import { AuthSheet } from './components/AuthSheet.tsx'
@@ -330,11 +331,11 @@ export default function App() {
                     query={search.query}
                     onClear={clearSearch}
                   >
-                    {tab === 'resources' && (
+                    {tab === 'resources' && !tags.includes(OPEN_NOW) && (
                       <WebLookup
-                        key={JSON.stringify([search.query, area.city])}
+                        key={JSON.stringify([search.query, filters])}
                         query={search.query}
-                        city={area.city}
+                        filters={filters}
                         empty={!search.results.length}
                         shownIds={search.results.map((r) => r.id)}
                         onListed={(found) => setExtra((prev) => [...prev, ...found])}

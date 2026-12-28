@@ -1,4 +1,4 @@
-import { CATEGORIES, CITIES, citiesIn, type Listing, sfParts, STORED_TAGS } from '../_shared/domain.ts'
+import { CATEGORIES, CITIES, citiesIn, cleanArea, type Filters, type Listing, matchesFilters, sfParts, STORED_TAGS } from '../_shared/domain.ts'
 import { admin, PublicError, readJson, serve, useQuota } from '../_shared/http.ts'
 import { askForJson, nullable, strictObject } from '../_shared/llm.ts'
 import { confirmed, type Details, DIRECTORIES, type Page, placeKey, siteOf, type WebListing } from '../_shared/lookup.ts'
@@ -156,24 +156,32 @@ serve(async (req) => {
   const where = area ? `${area}, California` : 'the San Francisco Bay Area, California'
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown'
   const now = new Date()
+  const filters: Filters = {
+    city: area,
+    neighborhood: cleanArea(body.city, body.neighborhood).neighborhood,
+    tags: STORED_TAGS.filter((t) => Array.isArray(body.tags) && body.tags.includes(t)),
+  }
+  const request = [query, ...filters.tags, filters.neighborhood && `in ${filters.neighborhood}`].filter(Boolean).join(', ')
   await useQuota(`lookup:${ip}`, PER_PERSON_HOURLY)
   await countLookup(now)
 
-  const pages = await searchWeb(`${query} in ${where}: official website of a local organization, with address and phone`, 8)
+  const pages = await searchWeb(`${request} in ${where}: official website of a local organization, with address and phone`, 8)
   if (!pages.length) return { listed: [], waiting: [] }
-  const { places } = await findCandidates(query, where, pages)
+  const { places } = await findCandidates(request, where, pages)
 
   const checks = await Promise.allSettled(places.filter((p) => pages[p.page]).slice(0, PLACES).map(async (p) => {
     const lead = pages[p.page]
     const more = await searchWeb(`"${p.name.slice(0, 120)}" ${p.city ?? where} official website address phone hours`, 5)
     const all = [lead, ...pages.filter((x) => x !== lead && siteOf(x.url) === siteOf(lead.url)), ...more]
       .filter((x, i, list) => list.findIndex((y) => y.url === x.url) === i)
-    return confirmed(await readDetails(query, p.name, sfParts(now).date, all), all, cities, now)
+    return confirmed(await readDetails(request, p.name, sfParts(now).date, all), all, cities, now)
   }))
   const failed = checks.filter((c) => c.status === 'rejected')
   for (const f of failed) console.error('A place could not be checked', f.reason)
   if (failed.length && failed.length === checks.length) throw failed[0].reason
 
   const found = checks.flatMap((c) => (c.status === 'fulfilled' && c.value ? [c.value] : []))
-  return await store(found.filter((p, i) => found.findIndex((q) => q.external_id === p.external_id) === i))
+  const { listed, waiting } = await store(found.filter((p, i) => found.findIndex((q) => q.external_id === p.external_id) === i))
+  const fits = (l: Listing | WebListing) => matchesFilters({ hours: null, event_date: null, event_end: null, ...l }, filters, now)
+  return { listed: listed.filter(fits), waiting: waiting.filter(fits) }
 })
