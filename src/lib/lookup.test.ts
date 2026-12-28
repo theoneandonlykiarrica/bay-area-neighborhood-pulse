@@ -46,6 +46,18 @@ it('never mixes the addresses of two branches', () => {
   expect(check({ street: '100 Main St' }, branches('100 Main St, Suite 4, Oakland, CA'))!.address).toBe('100 Main St, Oakland, CA')
 })
 
+it('accepts a city given as a heading above the street', () => {
+  const headed = [{ ...pages[0], text: 'Free diapers.\n## Oakland\n\n100 Main St\n(510) 555-0100\n## Berkeley Office\nAddress: 200 Oak St, 94704\nHayward: 300 Elm St' }]
+  expect(check({ street: '100 Main St' }, headed)!.address).toBe('100 Main St, Oakland, CA')
+  expect(check({ street: '200 Oak St', city: 'Berkeley' }, headed)!.address).toBe('200 Oak St, Berkeley, CA 94704')
+  expect(check({ street: '300 Elm St', city: 'Hayward' }, headed)!.address).toBe('300 Elm St, Hayward, CA')
+  expect(check({ street: '100 Main St', city: 'Berkeley' }, headed)).toBeNull()
+  expect(check({ street: '200 Oak St' }, headed)).toBeNull()
+  const under = (text: string) => check({ street: '100 Main St' }, [{ ...pages[0], text: `Free diapers.\nOakland\n${text}` }])
+  expect(under('100 Main St\nBerkeley, CA 94704')).toBeNull()
+  expect(under('100 Main St, Sacramento, CA 95814')).toBeNull()
+})
+
 it('never treats a directory or a missing page as the official website', () => {
   expect(check({ official_page: 1 })).toBeNull()
   expect(check({ official_page: 9 })).toBeNull()

@@ -64,19 +64,38 @@ const hasPhone = (text: string, phone: string) =>
 const CITY_WORDS = CITIES.map((name) => ({ name, words: canonical(name) }))
 const OTHER_STREET = / \d+ (?:\S+ ){1,4}(st|ave|blvd|rd|dr|ln|ct|pl|pkwy|hwy|way|ter|sq) /
 
-/** Finds the street with this city right after it, so two branches are never mixed. Null when it isn't there, otherwise its ZIP or "". */
+const HEADING_EXTRAS = /\b(address|location|office|branch|campus|site)\b/g
+
+/**
+ * Finds the street as part of one address in this city, so two branches are never mixed. The city can follow the street
+ * or be a heading just above it. Null when it isn't there, otherwise its ZIP or "".
+ */
 function zipAt(text: string, street: string, city: string) {
-  const page = canonical(text)
+  const lines = text.split('\n').map((line) => canonical(line).trim()).filter(Boolean)
   const wanted = canonical(street)
   let found: string | null = null
-  for (let at = page.indexOf(wanted); at >= 0; at = page.indexOf(wanted, at + 1)) {
-    const after = page.slice(at + wanted.length - 1, at + wanted.length + 80)
-    const next = CITY_WORDS.map((c) => ({ ...c, at: after.indexOf(c.words) })).filter((c) => c.at >= 0)
-      .sort((a, b) => a.at - b.at || b.words.length - a.words.length)[0]
-    if (next?.name !== city || / ca /.test(after.slice(0, next.at + 1)) || OTHER_STREET.test(after.slice(0, next.at + 1))) continue
-    const zip = after.slice(next.at + next.words.length).match(/^(?:ca |california )?(9\d{4}) /)?.[1]
-    if (zip) return zip
-    found = ''
+  for (const [i, line] of lines.entries()) {
+    const page = ` ${[line, ...lines.slice(i + 1, i + 6)].join(' ')} `
+    for (let at = page.indexOf(wanted); at >= 0 && at <= line.length; at = page.indexOf(wanted, at + 1)) {
+      const after = page.slice(at + wanted.length - 1, at + wanted.length + 80)
+      const next = CITY_WORDS.map((c) => ({ ...c, at: after.indexOf(c.words) })).filter((c) => c.at >= 0)
+        .sort((a, b) => a.at - b.at || b.words.length - a.words.length)[0]
+      const between = after.slice(0, next ? next.at + 1 : undefined)
+      const follows = next && !/ ca /.test(between) && !OTHER_STREET.test(between) ? next : undefined
+      const rest = follows ? after.slice(follows.at + follows.words.length) : ''
+
+      const label = (s = '') => s.replace(HEADING_EXTRAS, '').trim()
+      const heading = label(page.slice(0, at)) || label(lines[i - 1])
+      const headed = CITY_WORDS.find((c) => c.words.trim() === heading)
+      // A bare city name after the street may be the next branch's heading, so the heading above wins over it.
+      const complete = /^(ca|california|9\d{4}) /.test(rest)
+      const elsewhere = !follows && /^ (?:\S+ ){1,4}ca /.test(after)
+      const named = headed && !complete && !elsewhere ? headed : follows
+      if (named?.name !== city) continue
+      const zip = (named === headed ? after.slice(1) : rest).match(/^(?:ca |california )?(9\d{4}) /)?.[1]
+      if (zip) return zip
+      found = ''
+    }
   }
   return found
 }
