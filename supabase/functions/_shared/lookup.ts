@@ -43,7 +43,8 @@ function passage(text: string, quote: string) {
     const end = letters[at + wanted.length - 1]?.index
     if (start === undefined || end === undefined || isWord(text[start - 1]) || isWord(text[end + 1])) continue
     const words = text.slice(start, end + 1).replace(/\s+/g, ' ')
-    if (squash(words) === wanted) return words
+    // A sign after the last word can change its meaning, as in "18+".
+    if (squash(words) === wanted) return words + (text.slice(end + 1).match(/^[+%]/)?.[0] ?? '')
   }
   return ''
 }

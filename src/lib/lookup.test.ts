@@ -60,6 +60,12 @@ it('leaves out details the website does not say', () => {
   expect(check({ eligibility: 'Everyone' })!.eligibility).toBe('')
 })
 
+it('keeps a sign that changes what a number means', () => {
+  const adults = [{ ...pages[0], text: `${pages[0].text} Ages 18+ only. Open to ages 21+` }]
+  expect(check({ eligibility: 'Ages 18' }, adults)!.eligibility).toBe('Ages 18+')
+  expect(check({ eligibility: 'open to ages 21+' }, adults)!.eligibility).toBe('Open to ages 21+')
+})
+
 it('counts a second source only when it is another site with the same address and phone', () => {
   expect(check({}, [pages[0], { ...pages[0], url: 'https://example.org/contact' }])!.second_source_url).toBeNull()
   expect(check({}, [pages[0], { ...pages[1], text: '100 N Main St, Oakland. 510-555-0142' }])!.second_source_url).toBeNull()
