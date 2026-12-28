@@ -56,7 +56,7 @@ const SHORT: Record<string, string> = {
 }
 /** Addresses as plain words, so "123 North Main Street" and "123 N. Main St" are the same. */
 const canonical = (s: string) =>
-  ` ${s.toLowerCase().replace(/['’.]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORT[w] ?? w).join(' ')} `
+  ` ${s.toLowerCase().replace(/['’.]/g, '').replace(/#(?=\d)/g, ' suite ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORT[w] ?? w).join(' ')} `
 
 const hasPhone = (text: string, phone: string) =>
   (text.match(/\+?1?[\s.-]*\(?\d{3}\)?[\s.\-–]*\d{3}[\s.\-–]*\d{4}(?!\d)/g) ?? []).some((p) => digits(p) === phone)
@@ -65,34 +65,47 @@ const CITY_WORDS = CITIES.map((name) => ({ name, words: canonical(name) }))
 const OTHER_STREET = / \d+ (?:\S+ ){1,4}(st|ave|blvd|rd|dr|ln|ct|pl|pkwy|hwy|way|ter|sq) /
 
 const HEADING_EXTRAS = /\b(address|location|office|branch|campus|site)\b/g
+const UNIT = /^(?:(?:ste|unit|floor|fl|rm|room|apt|bldg|building) \S+ |\d+(?:st|nd|rd|th) (?:floor|fl) )+/
+const POSTAL = /^(?:(?:ca|california)(?: (9\d{4}))?|(9\d{4})) /
+
+/** The city a line of an address names. `city` is null for a place outside the Bay Area. */
+function cityIn(line: string) {
+  const text = ` ${line}`
+  const next = CITY_WORDS.map((c) => ({ ...c, at: text.indexOf(c.words) })).filter((c) => c.at >= 0)
+    .sort((a, b) => a.at - b.at || b.words.length - a.words.length)[0]
+  const before = next ? text.slice(0, next.at + 1) : ''
+  if (next && !/ (ca|california) /.test(before) && !OTHER_STREET.test(before)) {
+    const postal = text.slice(next.at + next.words.length).match(POSTAL)
+    return { city: next.name, complete: !!postal, zip: postal?.[1] ?? postal?.[2] ?? '' }
+  }
+  return /^(?:\S+ ){1,4}(?:ca|california|[a-z]{2} \d{5}) /.test(line) ? { city: null, complete: true, zip: '' } : undefined
+}
 
 /**
- * Finds the street as part of one address in this city, so two branches are never mixed. The city can follow the street
- * or be a heading just above it. Null when it isn't there, otherwise its ZIP or "".
+ * Finds the street as part of one address in this city, so two branches are never mixed. The city can be on the same
+ * line, on the lines below, or in a heading just above. Null when it isn't there, otherwise its ZIP or "".
  */
 function zipAt(text: string, street: string, city: string) {
-  const lines = text.split('\n').map((line) => canonical(line).trim()).filter(Boolean)
+  const lines = text.split('\n').map((line) => canonical(line)).filter((line) => line.trim())
   const wanted = canonical(street)
+  const label = (s = '') => s.replace(HEADING_EXTRAS, '').trim()
   let found: string | null = null
   for (const [i, line] of lines.entries()) {
-    const page = ` ${[line, ...lines.slice(i + 1, i + 6)].join(' ')} `
-    for (let at = page.indexOf(wanted); at >= 0 && at <= line.length; at = page.indexOf(wanted, at + 1)) {
-      const after = page.slice(at + wanted.length - 1, at + wanted.length + 80)
-      const next = CITY_WORDS.map((c) => ({ ...c, at: after.indexOf(c.words) })).filter((c) => c.at >= 0)
-        .sort((a, b) => a.at - b.at || b.words.length - a.words.length)[0]
-      const between = after.slice(0, next ? next.at + 1 : undefined)
-      const follows = next && !/ ca /.test(between) && !OTHER_STREET.test(between) ? next : undefined
-      const rest = follows ? after.slice(follows.at + follows.words.length) : ''
+    for (let at = line.indexOf(wanted); at >= 0; at = line.indexOf(wanted, at + 1)) {
+      const tail = line.slice(at + wanted.length, at + wanted.length + 80).replace(UNIT, '')
+      let below = lines.slice(i + 1, i + 4).map((l) => l.slice(1).replace(UNIT, '')).filter(Boolean)
+      const nextPlace = below.findIndex((l) => (/^\d/.test(l) && !POSTAL.test(l)) || OTHER_STREET.test(` ${l}`))
+      if (nextPlace >= 0) below = below.slice(0, nextPlace)
 
-      const label = (s = '') => s.replace(HEADING_EXTRAS, '').trim()
-      const heading = label(page.slice(0, at)) || label(lines[i - 1])
+      const under = below.map(cityIn)
+      const heading = label(line.slice(0, at)) || label(lines[i - 1])
       const headed = CITY_WORDS.find((c) => c.words.trim() === heading)
-      // A bare city name after the street may be the next branch's heading, so the heading above wins over it.
-      const complete = /^(ca|california|9\d{4}) /.test(rest)
-      const elsewhere = !follows && /^ (?:\S+ ){1,4}ca /.test(after)
-      const named = headed && !complete && !elsewhere ? headed : follows
-      if (named?.name !== city) continue
-      const zip = (named === headed ? after.slice(1) : rest).match(/^(?:ca |california )?(9\d{4}) /)?.[1]
+      // Under a heading, a lone city name further down starts the next branch. Right below the street it could be either.
+      const address = cityIn(tail) ?? under.find((c) => c?.complete) ??
+        (headed ? !under[0] && { city: headed.name, zip: '' } : under.find(Boolean))
+      if (!address || address.city !== city) continue
+      const postal = [tail, below[0] ?? ''].map((l) => l.match(POSTAL)).find(Boolean)
+      const zip = address.zip || postal?.[1] || postal?.[2]
       if (zip) return zip
       found = ''
     }
@@ -109,21 +122,23 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
   const official = pages[d.official_page]
   if (!d.found || !official || !/^https?:/.test(official.url) || official.url.length > 2000 || isDirectory(official.url)) return null
   const site = siteOf(official.url)
-  const own = pages.filter((p) => siteOf(p.url) === site).map((p) => p.text).join('\n')
-  const says = (quote: string, text = own) => passage(text, quote) !== ''
+  // Each page is read alone, so the end of one never joins the start of the next.
+  const own = pages.filter((p) => siteOf(p.url) === site).map((p) => p.text)
+  const quoted = (quote: string, texts = own) => texts.map((t) => passage(t, quote)).find(Boolean) ?? ''
 
   const city = cityNamed(d.city ?? '')
   const street = d.street.split(',')[0].trim()
   if (!city || !cities.includes(city) || !/^\d+\S* .*\p{L}/u.test(street)) return null
-  const zip = zipAt(own, street, city)
+  const zips = own.map((t) => zipAt(t, street, city)).filter((z) => z !== null)
   const title = d.title.trim().slice(0, 140)
-  if (zip === null || title.length < 3 || !says(title, `${official.title}\n${own}`) || !says(d.offers)) return null
+  if (!zips.length || title.length < 3 || !quoted(title, [official.title, ...own]) || !quoted(d.offers)) return null
+  const zip = zips.find(Boolean) ?? ''
 
   const number = digits(d.phone)
-  const phone = number.length === 10 && hasPhone(own, number) ? `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}` : ''
+  const phone = number.length === 10 && own.some((t) => hasPhone(t, number)) ? `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}` : ''
   const second = phone && pages.find((p) => siteOf(p.url) !== site && p.url.length <= 2000 && zipAt(p.text, street, city) !== null && hasPhone(p.text, number))
   const kept = (quote: string, max: number) => {
-    const words = passage(own, quote)
+    const words = quoted(quote)
     return words.length <= max ? words : ''
   }
   const saysFree = /\bfree\b|\bno (cost|charge|fee)|without charge/i
@@ -142,7 +157,7 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
     eligibility: kept(d.eligibility, 200),
     schedule_text: kept(d.schedule, 300) || 'Hours not found. Check the website or call',
     what_to_know: [...notes, 'Check the website or call before you go.', "These details came from the place's own website."].slice(0, 2),
-    tags: [...new Set(d.tags.filter((t) => (STORED_TAGS as readonly string[]).includes(t.tag) && says(t.quote) && (t.tag !== 'Free' || saysFree.test(t.quote))).map((t) => t.tag))],
+    tags: [...new Set(d.tags.filter((t) => (STORED_TAGS as readonly string[]).includes(t.tag) && quoted(t.quote) && (t.tag !== 'Free' || saysFree.test(t.quote))).map((t) => t.tag))],
     source_type: 'scraped',
     source_url: official.url,
     second_source_url: second ? second.url : null,

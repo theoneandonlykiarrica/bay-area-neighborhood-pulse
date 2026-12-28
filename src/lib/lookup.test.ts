@@ -55,7 +55,24 @@ it('accepts a city given as a heading above the street', () => {
   expect(check({ street: '200 Oak St' }, headed)).toBeNull()
   const under = (text: string) => check({ street: '100 Main St' }, [{ ...pages[0], text: `Free diapers.\nOakland\n${text}` }])
   expect(under('100 Main St\nBerkeley, CA 94704')).toBeNull()
-  expect(under('100 Main St, Sacramento, CA 95814')).toBeNull()
+  expect(under('100 Main St, Berkeley')).toBeNull()
+  expect(under('100 Main St\nBerkeley')).toBeNull()
+  for (const away of ['Sacramento, CA 95814', 'Sacramento, California', 'Portland, OR 97201']) {
+    expect(under(`100 Main St, ${away}`)).toBeNull()
+    expect(under(`100 Main St\n${away}`)).toBeNull()
+  }
+  for (const unit of [', Suite 200', ' #200', ', 2nd Floor', '\nSuite 200']) {
+    expect(under(`100 Main St${unit}, CA 94612`)!.address).toBe('100 Main St, Oakland, CA 94612')
+    expect(under(`100 Main St${unit}\n94612`)!.address).toBe('100 Main St, Oakland, CA 94612')
+    expect(under(`100 Main St${unit}\nBerkeley, CA 94704`)).toBeNull()
+  }
+})
+
+it('never joins the end of one page to the start of the next', () => {
+  const split = [{ ...pages[0], text: 'Free diapers\nOakland' }, { ...pages[0], url: 'https://example.org/b', text: '100 Main St\nMon to Fri' }]
+  expect(check({ street: '100 Main St' }, split)).toBeNull()
+  const whole = [{ ...pages[0] }, { ...pages[0], url: 'https://example.org/b', text: 'Saturday 9am' }]
+  expect(check({ schedule: '(510) 555-0100. Saturday 9am' }, whole)!.schedule_text).toMatch(/not found/)
 })
 
 it('never treats a directory or a missing page as the official website', () => {
