@@ -1,0 +1,97 @@
+import { cityNamed, type Listing, STORED_TAGS } from './domain.ts'
+import { ZIP_NEIGHBORHOODS } from './sources.ts'
+
+export type Page = { url: string; title: string; text: string }
+/** A fact and the exact words on the page that say it. */
+export type Quoted = { value: string; quote: string }
+export type Details = {
+  found: boolean
+  official_page: number
+  title: string
+  category: string
+  city: string | null
+  street: string
+  zip: string
+  phone: string
+  offers: string
+  cost: Quoted
+  eligibility: Quoted
+  schedule: Quoted
+  what_to_know: Quoted[]
+  tags: { tag: string; quote: string }[]
+}
+export type WebListing = Omit<Listing, 'id' | 'flag_count' | 'created_at' | 'transit_note' | 'hours' | 'event_date' | 'event_end'> & { external_id: string }
+
+/** Sites that describe other people's places. They can back up a fact but can't be a place's own website. */
+export const DIRECTORIES = ['yelp.com', 'facebook.com', 'instagram.com', 'reddit.com', 'x.com', 'tiktok.com', 'youtube.com', 'linkedin.com', 'pinterest.com', 'nextdoor.com', 'mapquest.com', 'yellowpages.com', 'wikipedia.org', 'eventbrite.com']
+
+export const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '').split('.').slice(-2).join('.')
+
+const isDirectory = (url: string) => {
+  const host = new URL(url).hostname
+  return DIRECTORIES.includes(siteOf(url)) || /(^|\.)(\w*211\w*)\./.test(host)
+}
+
+const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}$]/gu, '')
+const digits = (s: string) => s.replace(/\D/g, '').replace(/^1(?=\d{10})/, '')
+
+const SHORT: Record<string, string> = {
+  north: 'n', south: 's', east: 'e', west: 'w', street: 'st', avenue: 'ave', av: 'ave', boulevard: 'blvd', road: 'rd', drive: 'dr',
+  lane: 'ln', court: 'ct', place: 'pl', parkway: 'pkwy', highway: 'hwy', square: 'sq', terrace: 'ter', suite: 'ste', international: 'intl',
+}
+/** Addresses as plain words, so "123 North Main Street" and "123 N. Main St" are the same. */
+const canonical = (s: string) =>
+  ` ${s.toLowerCase().replace(/['’.]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ').map((w) => SHORT[w] ?? w).join(' ')} `
+
+const hasPhone = (text: string, phone: string) =>
+  (text.match(/\+?1?[\s.-]*\(?\d{3}\)?[\s.\-–]*\d{3}[\s.\-–]*\d{4}(?!\d)/g) ?? []).some((p) => digits(p) === phone)
+
+/** Same place: same city and street, ignoring any suite. */
+export const placeKey = (l: Pick<Listing, 'city' | 'address'>) =>
+  `${l.city}${canonical(l.address.split(',')[0].replace(/\s+(suite|ste|unit|floor|fl|rm|room|#).*$/i, ''))}`.trim()
+
+/** Turns what the AI read into a listing, keeping only what the pages really say. Null when the basics don't check out. */
+export function confirmed(d: Details, pages: Page[], cities: readonly string[], now: Date): WebListing | null {
+  const official = pages[d.official_page]
+  if (!d.found || !official || !/^https?:/.test(official.url) || official.url.length > 2000 || isDirectory(official.url)) return null
+  const site = siteOf(official.url)
+  const own = pages.filter((p) => siteOf(p.url) === site).map((p) => p.text).join('\n')
+  const says = (quote: string, text = own) => squash(quote).length >= 4 && squash(text).includes(squash(quote))
+
+  const city = cityNamed(d.city ?? '')
+  const street = d.street.split(',')[0].trim()
+  if (!city || !cities.includes(city) || !/^\d+\S* .*\p{L}/u.test(street)) return null
+  const atStreet = (text: string) => canonical(text).includes(canonical(street)) && canonical(text).includes(canonical(city))
+  const title = d.title.trim().slice(0, 140)
+  if (!atStreet(own) || title.length < 3 || !says(title, `${official.title}\n${own}`) || !says(d.offers)) return null
+
+  const number = digits(d.phone)
+  const phone = number.length === 10 && hasPhone(own, number) ? `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}` : ''
+  const second = phone && pages.find((p) => siteOf(p.url) !== site && p.url.length <= 2000 && atStreet(p.text) && hasPhone(p.text, number))
+  const zip = /^9\d{4}$/.test(d.zip) && own.includes(d.zip) ? d.zip : ''
+  const kept = (q: Quoted, max: number) => (q.value.trim() && says(q.quote) ? q.value.trim().slice(0, max) : '')
+  const saysFree = /\bfree\b|\bno (cost|charge|fee)|without charge/i
+  const cost = kept(d.cost, 60)
+  const free = saysFree.test(cost)
+  const notes = d.what_to_know.map((n) => kept(n, 250)).filter(Boolean)
+
+  return {
+    external_id: `web:${squash(`${city} ${street} ${number || title}`)}`,
+    type: 'resource',
+    title,
+    category: d.category,
+    city,
+    neighborhood: ZIP_NEIGHBORHOODS[zip] ?? '',
+    address: `${street}, ${city}, CA ${zip}`.trim(),
+    phone,
+    cost: cost && (!free || saysFree.test(d.cost.quote)) ? cost : "Website doesn't say. Ask before you go",
+    eligibility: kept(d.eligibility, 200),
+    schedule_text: kept(d.schedule, 300) || 'Hours not found. Check the website or call',
+    what_to_know: [...notes, 'Check the website or call before you go.', "These details came from the place's own website."].slice(0, 2),
+    tags: [...new Set(d.tags.filter((t) => (STORED_TAGS as readonly string[]).includes(t.tag) && says(t.quote) && (t.tag !== 'Free' || saysFree.test(t.quote))).map((t) => t.tag))],
+    source_type: 'scraped',
+    source_url: official.url,
+    second_source_url: second ? second.url : null,
+    last_verified_at: now.toISOString(),
+  }
+}

@@ -19,6 +19,7 @@ import { DetailSheet, ListingCard } from './components/ListingCard.tsx'
 import { NumberList, NumbersTab } from './components/NumbersTab.tsx'
 import { ReviewTab } from './components/ReviewTab.tsx'
 import { SubmitTab } from './components/SubmitTab.tsx'
+import { WebLookup } from './components/WebLookup.tsx'
 import { downloadCalendar } from './lib/format.ts'
 import { numbersFor } from './lib/numbers.ts'
 import { type Group, GROUPS } from './lib/groups.ts'
@@ -328,7 +329,19 @@ export default function App() {
                     })}
                     query={search.query}
                     onClear={clearSearch}
-                  />
+                  >
+                    {tab === 'resources' && (
+                      <WebLookup
+                        key={JSON.stringify([search.query, area.city])}
+                        query={search.query}
+                        city={area.city}
+                        empty={!search.results.length}
+                        shownIds={search.results.map((r) => r.id)}
+                        onListed={(found) => setExtra((prev) => [...prev, ...found])}
+                        card={(l) => card(byId.get(l.id) ?? l)}
+                      />
+                    )}
+                  </SearchResults>
                 )}
               </section>
             ) : (
@@ -428,7 +441,7 @@ export default function App() {
   )
 }
 
-function SearchResults({ cards, query, onClear }: { cards: React.ReactNode[]; query: string; onClear: () => void }) {
+function SearchResults({ cards, query, onClear, children }: { cards: React.ReactNode[]; query: string; onClear: () => void; children?: React.ReactNode }) {
   const matching = numbersFor(query)
   const numbers = matching.length || cards.length ? matching : numbersFor('211')
   return (
@@ -446,6 +459,7 @@ function SearchResults({ cards, query, onClear }: { cards: React.ReactNode[]; qu
           <NumberList numbers={numbers} />
         </section>
       )}
+      {children}
     </>
   )
 }

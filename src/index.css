@@ -177,6 +177,8 @@ legend { padding: 0; margin-bottom: 0.3rem; font-weight: 600; }
 .sent li { display: grid; }
 .long, .card dd { overflow-wrap: anywhere; }
 
+.lookup { display: grid; gap: 0.75rem; margin-top: 1.4rem; }
+.lookup > .button { justify-self: start; }
 .numbers { margin-top: 1.4rem; }
 .numbers ul { margin-top: 0.5rem; padding: 0; border-top: 4px solid var(--blue); background: var(--card); list-style: none; }
 .numbers li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.75rem 0.9rem; border-bottom: 1px solid var(--line); }
