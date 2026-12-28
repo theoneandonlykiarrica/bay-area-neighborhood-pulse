@@ -8,7 +8,7 @@ const pages: Page[] = [
   { url: 'https://211alamedacounty.org/roots', title: 'Roots Center', text: 'Roots Center, 100 N. Main St, Oakland. 510.555.0100' },
 ]
 const details: Details = {
-  found: true, official_page: 0, title: 'Roots Center', category: 'Family Support', city: 'Oakland', street: '100 N Main St', zip: '94612', phone: '510-555-0100',
+  found: true, official_page: 0, title: 'Roots Center', category: 'Family Support', city: 'Oakland', street: '100 N Main St', phone: '510-555-0100',
   offers: 'Free diapers', cost: 'free diapers', eligibility: 'Alameda County families',
   schedule: 'mon to fri, 9am to 5pm', what_to_know: ['No appointment needed'],
   tags: [{ tag: 'Free', quote: 'Free diapers' }, { tag: 'Black-Owned', quote: 'Black-owned' }],
@@ -35,6 +35,17 @@ it('drops a place when its name, address, city or service is not on its own webs
   expect(confirmed(details, pages, ['Berkeley'], now)).toBeNull()
 })
 
+it('never mixes the addresses of two branches', () => {
+  const branches = (text: string) => [{ ...pages[0], text: `Free diapers. ${text}` }]
+  const both = branches('100 Main St, Berkeley, CA 94704. 200 Oak St, Oakland, CA 94612.')
+  expect(check({ street: '100 Main St' }, both)).toBeNull()
+  expect(check({ street: '100 Main St', city: 'Berkeley' }, both)!.address).toBe('100 Main St, Berkeley, CA 94704')
+  expect(check({ street: '200 Oak St' }, both)!.address).toBe('200 Oak St, Oakland, CA 94612')
+  expect(check({ street: '100 Main St' }, branches('100 Main St, Sacramento. 200 Oak St, Oakland.'))).toBeNull()
+  expect(check({ street: '100 Main St', city: 'San Francisco' }, branches('100 Main St, South San Francisco, CA 94080'))).toBeNull()
+  expect(check({ street: '100 Main St' }, branches('100 Main St, Suite 4, Oakland, CA'))!.address).toBe('100 Main St, Oakland, CA')
+})
+
 it('never treats a directory or a missing page as the official website', () => {
   expect(check({ official_page: 1 })).toBeNull()
   expect(check({ official_page: 9 })).toBeNull()
@@ -47,7 +58,6 @@ it('leaves out details the website does not say', () => {
   expect(check({ schedule: 'Mon to Fri 9am to 8pm' })!.schedule_text).toMatch(/not found/)
   expect(check({ schedule: 'Fri 9am to 5' })!.schedule_text).toMatch(/not found/)
   expect(check({ eligibility: 'Everyone' })!.eligibility).toBe('')
-  expect(check({ zip: '94601' })!.address).toBe('100 N Main St, Oakland, CA')
 })
 
 it('counts a second source only when it is another site with the same address and phone', () => {

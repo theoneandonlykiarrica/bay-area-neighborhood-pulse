@@ -1,4 +1,4 @@
-import { cityNamed, type Listing, STORED_TAGS } from './domain.ts'
+import { cityNamed, CITIES, type Listing, STORED_TAGS } from './domain.ts'
 import { ZIP_NEIGHBORHOODS } from './sources.ts'
 
 export type Page = { url: string; title: string; text: string }
@@ -10,7 +10,6 @@ export type Details = {
   category: string
   city: string | null
   street: string
-  zip: string
   phone: string
   offers: string
   cost: string
@@ -61,6 +60,26 @@ const canonical = (s: string) =>
 const hasPhone = (text: string, phone: string) =>
   (text.match(/\+?1?[\s.-]*\(?\d{3}\)?[\s.\-–]*\d{3}[\s.\-–]*\d{4}(?!\d)/g) ?? []).some((p) => digits(p) === phone)
 
+const CITY_WORDS = CITIES.map((name) => ({ name, words: canonical(name) }))
+const OTHER_STREET = / \d+ (?:\S+ ){1,4}(st|ave|blvd|rd|dr|ln|ct|pl|pkwy|hwy|way|ter|sq) /
+
+/** Finds the street with this city right after it, so two branches are never mixed. Null when it isn't there, otherwise its ZIP or "". */
+function zipAt(text: string, street: string, city: string) {
+  const page = canonical(text)
+  const wanted = canonical(street)
+  let found: string | null = null
+  for (let at = page.indexOf(wanted); at >= 0; at = page.indexOf(wanted, at + 1)) {
+    const after = page.slice(at + wanted.length - 1, at + wanted.length + 80)
+    const next = CITY_WORDS.map((c) => ({ ...c, at: after.indexOf(c.words) })).filter((c) => c.at >= 0)
+      .sort((a, b) => a.at - b.at || b.words.length - a.words.length)[0]
+    if (next?.name !== city || / ca /.test(after.slice(0, next.at + 1)) || OTHER_STREET.test(after.slice(0, next.at + 1))) continue
+    const zip = after.slice(next.at + next.words.length).match(/^(?:ca |california )?(9\d{4}) /)?.[1]
+    if (zip) return zip
+    found = ''
+  }
+  return found
+}
+
 /** Same place: same city and street, ignoring any suite. */
 export const placeKey = (l: Pick<Listing, 'city' | 'address'>) =>
   `${l.city}${canonical(l.address.split(',')[0].replace(/\s+(suite|ste|unit|floor|fl|rm|room|#).*$/i, ''))}`.trim()
@@ -76,14 +95,13 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
   const city = cityNamed(d.city ?? '')
   const street = d.street.split(',')[0].trim()
   if (!city || !cities.includes(city) || !/^\d+\S* .*\p{L}/u.test(street)) return null
-  const atStreet = (text: string) => canonical(text).includes(canonical(street)) && canonical(text).includes(canonical(city))
+  const zip = zipAt(own, street, city)
   const title = d.title.trim().slice(0, 140)
-  if (!atStreet(own) || title.length < 3 || !says(title, `${official.title}\n${own}`) || !says(d.offers)) return null
+  if (zip === null || title.length < 3 || !says(title, `${official.title}\n${own}`) || !says(d.offers)) return null
 
   const number = digits(d.phone)
   const phone = number.length === 10 && hasPhone(own, number) ? `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}` : ''
-  const second = phone && pages.find((p) => siteOf(p.url) !== site && p.url.length <= 2000 && atStreet(p.text) && hasPhone(p.text, number))
-  const zip = /^9\d{4}$/.test(d.zip) && own.includes(d.zip) ? d.zip : ''
+  const second = phone && pages.find((p) => siteOf(p.url) !== site && p.url.length <= 2000 && zipAt(p.text, street, city) !== null && hasPhone(p.text, number))
   const kept = (quote: string, max: number) => {
     const words = passage(own, quote)
     return words.length <= max ? words : ''

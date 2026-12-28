@@ -24,7 +24,6 @@ const detailsSchema = strictObject({
   category: { type: 'string', enum: [...CATEGORIES] },
   city: nullable({ type: 'string', enum: CITIES }),
   street: text,
-  zip: text,
   phone: text,
   offers: text,
   cost: text,
@@ -93,7 +92,7 @@ const readDetails = (request: string, name: string, today: string, pages: Page[]
 - official_page: the number of the page on the organization's own website. Directories, news and other groups' pages are not official.
 - title: the organization's name exactly as its website writes it, not a page heading such as "Get Help" or "Diaper Program".
 - category: what the place itself offers.
-- street: number and street only, such as "123 Main St". Use the location where this service is offered, not a mailing address or another branch. zip: five digits.
+- street: number and street only, such as "123 Main St". Use the location where this service is offered, not a mailing address or another branch.
 - phone: the public number for this location or program, from its own website.
 - offers: the words that show it offers what the person asks for.
 - cost: the few words, under 60 characters, that say what this service costs.
