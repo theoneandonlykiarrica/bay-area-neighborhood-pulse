@@ -7,18 +7,17 @@ const pages: Page[] = [
   { url: 'https://www.example.org/diapers', title: 'Diaper Program | Roots Center', text: 'Free diapers for Alameda County families. No appointment needed. Mon to Fri 9am to 5pm. 100 North Main Street, Oakland, CA 94612. Call (510) 555-0100.' },
   { url: 'https://211alamedacounty.org/roots', title: 'Roots Center', text: 'Roots Center, 100 N. Main St, Oakland. 510.555.0100' },
 ]
-const quote = (value: string, q: string) => ({ value, quote: q })
 const details: Details = {
   found: true, official_page: 0, title: 'Roots Center', category: 'Family Support', city: 'Oakland', street: '100 N Main St', zip: '94612', phone: '510-555-0100',
-  offers: 'Free diapers', cost: quote('Free', 'Free diapers'), eligibility: quote('Alameda County families', 'Alameda County families'),
-  schedule: quote('Mon–Fri, 9 AM–5 PM', 'Mon to Fri 9am to 5pm'), what_to_know: [quote("You don't need an appointment.", 'No appointment needed')],
+  offers: 'Free diapers', cost: 'free diapers', eligibility: 'Alameda County families',
+  schedule: 'mon to fri, 9am to 5pm', what_to_know: ['No appointment needed'],
   tags: [{ tag: 'Free', quote: 'Free diapers' }, { tag: 'Black-Owned', quote: 'Black-owned' }],
 }
 const check = (change: Partial<Details> = {}, on = pages) => confirmed({ ...details, ...change }, on, CITIES, now)
 
 it('keeps details the website confirms and notes a second source', () => {
   expect(check()).toMatchObject({
-    title: 'Roots Center', address: '100 N Main St, Oakland, CA 94612', phone: '(510) 555-0100', cost: 'Free', tags: ['Free'],
+    title: 'Roots Center', address: '100 N Main St, Oakland, CA 94612', phone: '(510) 555-0100', cost: 'Free diapers', schedule_text: 'Mon to Fri 9am to 5pm', tags: ['Free'],
     source_type: 'scraped', source_url: pages[0].url, second_source_url: pages[1].url,
   })
   expect(check()!.what_to_know).toHaveLength(2)
@@ -44,10 +43,10 @@ it('never treats a directory or a missing page as the official website', () => {
 
 it('leaves out details the website does not say', () => {
   expect(check({ phone: '510-555-0199' })).toMatchObject({ phone: '', second_source_url: null })
-  expect(check({ cost: quote('Free', 'Mon to Fri') })!.cost).toMatch(/doesn't say/)
-  expect(check({ cost: quote('Free', 'always free of charge') })!.cost).toMatch(/doesn't say/)
-  expect(check({ schedule: quote('Open 24 hours', 'open 24 hours') })!.schedule_text).toMatch(/not found/)
-  expect(check({ eligibility: quote('Everyone', '') })!.eligibility).toBe('')
+  expect(check({ cost: 'always free of charge' })!.cost).toMatch(/doesn't say/)
+  expect(check({ schedule: 'Mon to Fri 9am to 8pm' })!.schedule_text).toMatch(/not found/)
+  expect(check({ schedule: 'Fri 9am to 5' })!.schedule_text).toMatch(/not found/)
+  expect(check({ eligibility: 'Everyone' })!.eligibility).toBe('')
   expect(check({ zip: '94601' })!.address).toBe('100 N Main St, Oakland, CA')
 })
 

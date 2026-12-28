@@ -2,8 +2,7 @@ import { cityNamed, type Listing, STORED_TAGS } from './domain.ts'
 import { ZIP_NEIGHBORHOODS } from './sources.ts'
 
 export type Page = { url: string; title: string; text: string }
-/** A fact and the exact words on the page that say it. */
-export type Quoted = { value: string; quote: string }
+/** The facts from `offers` down are quotes, copied word for word from the place's own website. */
 export type Details = {
   found: boolean
   official_page: number
@@ -14,10 +13,10 @@ export type Details = {
   zip: string
   phone: string
   offers: string
-  cost: Quoted
-  eligibility: Quoted
-  schedule: Quoted
-  what_to_know: Quoted[]
+  cost: string
+  eligibility: string
+  schedule: string
+  what_to_know: string[]
   tags: { tag: string; quote: string }[]
 }
 export type WebListing = Omit<Listing, 'id' | 'flag_count' | 'created_at' | 'transit_note' | 'hours' | 'event_date' | 'event_end'> & { external_id: string }
@@ -33,6 +32,22 @@ const isDirectory = (url: string) => {
 }
 
 const squash = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}$]/gu, '')
+/** The page's own words for a quote, or "" when the page doesn't have them. Ignores case, spacing and punctuation. */
+function passage(text: string, quote: string) {
+  const wanted = squash(quote)
+  if (wanted.length < 4) return ''
+  const letters = [...text.matchAll(/[\p{L}\p{N}$]/gu)]
+  const flat = letters.map((m) => m[0].toLowerCase()).join('')
+  const isWord = (c = '') => /[\p{L}\p{N}]/u.test(c)
+  for (let at = flat.indexOf(wanted); at >= 0; at = flat.indexOf(wanted, at + 1)) {
+    const start = letters[at]?.index
+    const end = letters[at + wanted.length - 1]?.index
+    if (start === undefined || end === undefined || isWord(text[start - 1]) || isWord(text[end + 1])) continue
+    const words = text.slice(start, end + 1).replace(/\s+/g, ' ')
+    if (squash(words) === wanted) return words
+  }
+  return ''
+}
 const digits = (s: string) => s.replace(/\D/g, '').replace(/^1(?=\d{10})/, '')
 
 const SHORT: Record<string, string> = {
@@ -56,7 +71,7 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
   if (!d.found || !official || !/^https?:/.test(official.url) || official.url.length > 2000 || isDirectory(official.url)) return null
   const site = siteOf(official.url)
   const own = pages.filter((p) => siteOf(p.url) === site).map((p) => p.text).join('\n')
-  const says = (quote: string, text = own) => squash(quote).length >= 4 && squash(text).includes(squash(quote))
+  const says = (quote: string, text = own) => passage(text, quote) !== ''
 
   const city = cityNamed(d.city ?? '')
   const street = d.street.split(',')[0].trim()
@@ -69,10 +84,11 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
   const phone = number.length === 10 && hasPhone(own, number) ? `(${number.slice(0, 3)}) ${number.slice(3, 6)}-${number.slice(6)}` : ''
   const second = phone && pages.find((p) => siteOf(p.url) !== site && p.url.length <= 2000 && atStreet(p.text) && hasPhone(p.text, number))
   const zip = /^9\d{4}$/.test(d.zip) && own.includes(d.zip) ? d.zip : ''
-  const kept = (q: Quoted, max: number) => (q.value.trim() && says(q.quote) ? q.value.trim().slice(0, max) : '')
+  const kept = (quote: string, max: number) => {
+    const words = passage(own, quote)
+    return words.length <= max ? words : ''
+  }
   const saysFree = /\bfree\b|\bno (cost|charge|fee)|without charge/i
-  const cost = kept(d.cost, 60)
-  const free = saysFree.test(cost)
   const notes = d.what_to_know.map((n) => kept(n, 250)).filter(Boolean)
 
   return {
@@ -84,7 +100,7 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
     neighborhood: ZIP_NEIGHBORHOODS[zip] ?? '',
     address: `${street}, ${city}, CA ${zip}`.trim(),
     phone,
-    cost: cost && (!free || saysFree.test(d.cost.quote)) ? cost : "Website doesn't say. Ask before you go",
+    cost: kept(d.cost, 60) || "Website doesn't say. Ask before you go",
     eligibility: kept(d.eligibility, 200),
     schedule_text: kept(d.schedule, 300) || 'Hours not found. Check the website or call',
     what_to_know: [...notes, 'Check the website or call before you go.', "These details came from the place's own website."].slice(0, 2),
