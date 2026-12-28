@@ -52,7 +52,7 @@ export function WebLookup({ query, filters, empty, shownIds, onListed, card }: P
           {listed.length > 0 && <h2>Also in our listings</h2>}
           {listed.map(card)}
           {found.waiting.length > 0 && <h2>Found on the web</h2>}
-          {found.waiting.map((l) => <WebCard key={l.external_id} listing={l} />)}
+          {found.waiting.map((l) => <WebCard key={l.external_id} listing={l} neighborhood={filters.neighborhood} />)}
           {!listed.length && !found.waiting.length && (
             <p className="hint">We looked, but couldn't confirm {empty ? 'a place' : 'another place'} on its own website. Try different words, or call 211 for help finding one.</p>
           )}
@@ -75,7 +75,7 @@ export function WebLookup({ query, filters, empty, shownIds, onListed, card }: P
   )
 }
 
-function WebCard({ listing: l }: { listing: WebListing }) {
+function WebCard({ listing: l, neighborhood }: { listing: WebListing; neighborhood: string | null }) {
   const phone = l.phone && phoneLink(l.phone)
   return (
     <article className="card">
@@ -84,7 +84,7 @@ function WebCard({ listing: l }: { listing: WebListing }) {
       </div>
       <h3>{l.title}</h3>
       <p className="reason">
-        AI found this on the place's own website{l.second_source_url && ', and a second site has the same address and phone'}. Call or check the website before you go.
+        AI found this on the place's own website{l.second_source_url && ', and a second site has the same address and phone'}. {neighborhood && !l.neighborhood && `We couldn't confirm it's in ${neighborhood}. `}Call or check the website before you go.
       </p>
       <ul className="facts">
         <li><Clock size={18} aria-label="When" /> <span className="lines">{scheduleLines(l.schedule_text)}</span></li>

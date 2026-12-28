@@ -182,6 +182,8 @@ serve(async (req) => {
 
   const found = checks.flatMap((c) => (c.status === 'fulfilled' && c.value ? [c.value] : []))
   const { listed, waiting } = await store(found.filter((p, i) => found.findIndex((q) => q.external_id === p.external_id) === i))
-  const fits = (l: Listing | WebListing) => matchesFilters({ hours: null, event_date: null, event_end: null, ...l }, filters, now)
+  // Many ZIP codes don't settle the neighborhood. Those places stay, and the app says it couldn't confirm it.
+  const fits = (l: Listing | WebListing) =>
+    matchesFilters({ hours: null, event_date: null, event_end: null, ...l, neighborhood: l.neighborhood || filters.neighborhood || '' }, filters, now)
   return { listed: listed.filter(fits), waiting: waiting.filter(fits) }
 })
