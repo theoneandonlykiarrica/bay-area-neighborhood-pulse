@@ -339,7 +339,7 @@ export default function App() {
                         empty={!search.results.length}
                         shownIds={search.results.map((r) => r.id)}
                         onListed={(found) => setExtra((prev) => [...prev, ...found])}
-                        card={(l) => card(byId.get(l.id) ?? l)}
+                        card={(l, reason) => card(byId.get(l.id) ?? l, reason)}
                       />
                     )}
                   </SearchResults>

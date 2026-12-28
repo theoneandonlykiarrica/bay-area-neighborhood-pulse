@@ -12,8 +12,11 @@ type Props = {
   empty: boolean
   shownIds: string[]
   onListed: (l: Listing[]) => void
-  card: (l: Listing) => ReactNode
+  card: (l: Listing, reason?: string) => ReactNode
 }
+
+const unsure = (l: Pick<Listing, 'neighborhood'>, neighborhood: string | null) =>
+  neighborhood && !l.neighborhood ? `We couldn't confirm it's in ${neighborhood}.` : undefined
 
 /** Looks for places the directory is missing. New ones wait for the owner, so they are marked as not reviewed. */
 export function WebLookup({ query, filters, empty, shownIds, onListed, card }: Props) {
@@ -50,7 +53,7 @@ export function WebLookup({ query, filters, empty, shownIds, onListed, card }: P
       {state === 'done' ? (
         <>
           {listed.length > 0 && <h2>Also in our listings</h2>}
-          {listed.map(card)}
+          {listed.map((l) => card(l, unsure(l, filters.neighborhood)))}
           {found.waiting.length > 0 && <h2>Found on the web</h2>}
           {found.waiting.map((l) => <WebCard key={l.external_id} listing={l} neighborhood={filters.neighborhood} />)}
           {!listed.length && !found.waiting.length && (
@@ -84,7 +87,7 @@ function WebCard({ listing: l, neighborhood }: { listing: WebListing; neighborho
       </div>
       <h3>{l.title}</h3>
       <p className="reason">
-        AI found this on the place's own website{l.second_source_url && ', and a second site has the same address and phone'}. {neighborhood && !l.neighborhood && `We couldn't confirm it's in ${neighborhood}. `}Call or check the website before you go.
+        AI found this on the place's own website{l.second_source_url && ', and a second site has the same address and phone'}. {unsure(l, neighborhood)} Call or check the website before you go.
       </p>
       <ul className="facts">
         <li><Clock size={18} aria-label="When" /> <span className="lines">{scheduleLines(l.schedule_text)}</span></li>
