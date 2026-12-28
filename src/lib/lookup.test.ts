@@ -68,6 +68,17 @@ it('accepts a city given as a heading above the street', () => {
   }
 })
 
+it('reads an address broken over several lines', () => {
+  const at = (text: string, change: Partial<Details> = {}) => check({ street: '100 Main St', ...change }, [{ ...pages[0], text: `Free diapers.\n${text}` }])
+  for (const text of ['100 Main St\nOakland\nCA 94612', '100 Main St\nOakland,\nCA\n94612', '100 Main\nStreet\nOakland, CA 94612', '100\nMain St, Oakland\n94612-1234', '100 Main St\nSuite 200\nOakland\nCalifornia 94612']) {
+    expect(at(text)!.address).toBe('100 Main St, Oakland, CA 94612')
+  }
+  const two = '100 Main St\nBerkeley\nCA 94704\nOakland, CA 94612'
+  expect(at(two)).toBeNull()
+  expect(at(two, { city: 'Berkeley' })!.address).toBe('100 Main St, Berkeley, CA 94704')
+  expect(at('100 Main St\nBerkeley\nOakland, CA 94612')).toBeNull()
+})
+
 it('never joins the end of one page to the start of the next', () => {
   const split = [{ ...pages[0], text: 'Free diapers\nOakland' }, { ...pages[0], url: 'https://example.org/b', text: '100 Main St\nMon to Fri' }]
   expect(check({ street: '100 Main St' }, split)).toBeNull()

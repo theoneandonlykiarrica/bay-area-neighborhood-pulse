@@ -67,6 +67,7 @@ const OTHER_STREET = / \d+ (?:\S+ ){1,4}(st|ave|blvd|rd|dr|ln|ct|pl|pkwy|hwy|way
 const HEADING_EXTRAS = /\b(address|location|office|branch|campus|site)\b/g
 const UNIT = /^(?:(?:ste|unit|floor|fl|rm|room|apt|bldg|building) \S+ |\d+(?:st|nd|rd|th) (?:floor|fl) )+/
 const POSTAL = /^(?:(?:ca|california)(?: (9\d{4}))?|(9\d{4})) /
+const ONLY_POSTAL = /^ (?:(?:ca|california)(?: 9\d{4})?|9\d{4})(?: \d{4})?(?: usa)? $/
 
 /** The city a line of an address names. `city` is null for a place outside the Bay Area. */
 function cityIn(line: string) {
@@ -86,8 +87,15 @@ function cityIn(line: string) {
  * line, on the lines below, or in a heading just above. Null when it isn't there, otherwise its ZIP or "".
  */
 function zipAt(text: string, street: string, city: string) {
-  const lines = text.split('\n').map((line) => canonical(line)).filter((line) => line.trim())
   const wanted = canonical(street)
+  // Joins an address broken mid-street, or before its state or ZIP, back into one line.
+  const lines = text.split('\n').map((line) => canonical(line)).filter((line) => line.trim()).reduce<string[]>((all, line) => {
+    const last = all.at(-1)
+    const joined = last && last + line.slice(1)
+    if (joined && (ONLY_POSTAL.test(line) || (joined.includes(wanted) && !last.includes(wanted) && !line.includes(wanted)))) all[all.length - 1] = joined
+    else all.push(line)
+    return all
+  }, [])
   const label = (s = '') => s.replace(HEADING_EXTRAS, '').trim()
   let found: string | null = null
   for (const [i, line] of lines.entries()) {
@@ -98,13 +106,14 @@ function zipAt(text: string, street: string, city: string) {
       if (nextPlace >= 0) below = below.slice(0, nextPlace)
 
       const under = below.map(cityIn)
+      const first = under.find(Boolean)
       const heading = label(line.slice(0, at)) || label(lines[i - 1])
       const headed = CITY_WORDS.find((c) => c.words.trim() === heading)
       // Under a heading, a lone city name further down starts the next branch. Right below the street it could be either.
-      const address = cityIn(tail) ?? under.find((c) => c?.complete) ??
-        (headed ? !under[0] && { city: headed.name, zip: '' } : under.find(Boolean))
+      const address = cityIn(tail) ??
+        (headed && !first?.complete ? !under[0] && { city: headed.name, zip: '' } : first)
       if (!address || address.city !== city) continue
-      const postal = [tail, below[0] ?? ''].map((l) => l.match(POSTAL)).find(Boolean)
+      const postal = tail.match(POSTAL) ?? below[0]?.match(POSTAL)
       const zip = address.zip || postal?.[1] || postal?.[2]
       if (zip) return zip
       found = ''
