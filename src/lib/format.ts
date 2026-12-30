@@ -52,20 +52,22 @@ export function phoneLink(phone: string) {
   return { label: ext ? `${label} ext. ${ext}` : label, href: `tel:${number}${ext ? `;ext=${ext}` : ''}` }
 }
 
+type Place = Pick<Listing, 'title' | 'address' | 'neighborhood' | 'city'>
+
 /** Street, neighborhood and city, without the state and ZIP. */
-export function shortAddress(l: Listing) {
+export function shortAddress(l: Place) {
   const tail = new RegExp(`[,\\s]+${l.city}(,?\\s*(CA|California))?(\\s+\\d{5}(-\\d{4})?)?$`, 'i')
   return [l.address.replace(tail, ''), l.neighborhood, l.city].filter(Boolean).join(', ')
 }
 
 /** The address as given, with the city and state added when it leaves them out. */
-export function fullAddress(l: Listing) {
+export function fullAddress(l: Place) {
   return new RegExp(`\\b${l.city}(,?\\s*(CA|California)\\b.*|\\s+\\d{5}(-\\d{4})?)?$`, 'i').test(l.address)
     ? l.address
     : [l.address, l.neighborhood, `${l.city}, CA`].filter(Boolean).join(', ')
 }
 
-export function directionsUrl(l: Listing) {
+export function directionsUrl(l: Place) {
   const place = l.address ? fullAddress(l) : `${l.title}, ${fullAddress(l)}`
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(place)}`
 }

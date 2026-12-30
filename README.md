@@ -18,6 +18,7 @@ Benefit and resource websites are often cluttered and hard to sort through. This
 
 - **Browse without an account:** food, health care, legal aid, parks, schools, libraries and events, by city or neighborhood.
 - **Search in plain words**, such as "same-day food pantry". AI matches the request to listings already in the directory.
+- **Look on the web** for places the directory is missing. AI finds a place, reads its own website and keeps only details written there. An owner reviews each one before it joins the directory.
 - **Save places, get directions and add events to a calendar.**
 - **Contribute:** sign in, pick a public username, then comment or submit a listing. AI can fill in the form from pasted text or a flyer photo. An owner reviews every submission before it appears.
 
@@ -69,6 +70,7 @@ Checks: `npm test`, `npm run lint`, `npm run build`.
 npx supabase link --project-ref <ref>
 npx supabase db push
 npx supabase secrets set OPEN_ROUTER_API_KEY=...   # LLM_MODEL is optional, default qwen/qwen4-35b-a3b
+npx supabase secrets set EXA_API_KEY=...           # optional, turns on web lookup
 npx supabase functions deploy
 ```
 
@@ -81,6 +83,8 @@ People sign in with Google and pick a public username. Turn Google on under Auth
 Build the site with `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` set. In Supabase under Authentication → URL Configuration, set the Site URL to the site's address so email links return to it.
 
 The AI provider needs an OpenAI-compatible chat API with JSON schema output and image input. Quick-Fill reads pasted text and flyer photos; it doesn't open links. Without a key, search falls back to keyword matching and Quick-Fill is unavailable; everything else works.
+
+Web lookup uses [Exa](https://exa.ai), a paid service with free monthly credit, and also needs the AI key. It makes up to four searches per lookup and stops at 40 lookups a day (`PER_DAY` in `supabase/functions/lookup-listings/index.ts`).
 
 ## Make a version for your city
 

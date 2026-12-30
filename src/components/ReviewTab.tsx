@@ -44,7 +44,7 @@ export function ReviewTab({ onApproved }: { onApproved: () => void }) {
       {!!pending?.length && <h2>New listings ({pending.length})</h2>}
       {pending?.map((l) => (
         <article className="card" key={l.id}>
-          <small>{l.type === 'event' ? 'Event' : 'Resource'} · {l.category} · sent {since(l.created_at)}</small>
+          <small>{l.type === 'event' ? 'Event' : 'Resource'} · {l.category} · {l.source_type === 'scraped' ? 'found by AI web lookup' : 'sent'} {since(l.created_at)}</small>
           <h3>{l.title}</h3>
           <dl>
             <dt>When</dt>
@@ -59,6 +59,7 @@ export function ReviewTab({ onApproved }: { onApproved: () => void }) {
             {l.tags.length > 0 && <><dt>Tags</dt><dd>{l.tags.join(', ')}</dd></>}
             <dt>Link</dt>
             <dd>{l.source_url ? <a className="long" href={l.source_url} target="_blank" rel="noreferrer">{l.source_url}</a> : 'None given'}</dd>
+            {l.second_source_url && <><dt>Second source</dt><dd><a className="long" href={l.second_source_url} target="_blank" rel="noreferrer">{l.second_source_url}</a></dd></>}
           </dl>
           <div className="actions">
             <button type="button" className="button outline" disabled={busy} onClick={() => void review(l, false)}>Reject</button>
