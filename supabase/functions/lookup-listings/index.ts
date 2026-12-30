@@ -91,7 +91,7 @@ const readDetails = (request: string, name: string, today: string, pages: Page[]
 - found: true only when one of the pages is the place's own official website, the website shows a street address people can visit, and the place offers what the person asks for now. False if it is closed, paused or a different place.
 - official_page: the number of the page on the organization's own website. Directories, news and other groups' pages are not official.
 - title: the organization's name exactly as its website writes it, not a page heading such as "Get Help" or "Diaper Program".
-- category: what the place itself offers.
+- category: the closest match to the service the person asks for, never one picked because its words appear elsewhere on the page. Use "Nonprofits" when none fits.
 - street: number and street only, such as "123 Main St". Use the location where this service is offered, not a mailing address or another branch.
 - phone: the public number for this location or program, from its own website.
 - offers: the words that show it offers what the person asks for.

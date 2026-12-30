@@ -115,3 +115,19 @@ it('recognizes the same address written differently', () => {
   expect(placeKey({ city: 'Oakland', address: '100 North Main Street, Suite 4, Oakland, CA' })).toBe(placeKey({ city: 'Oakland', address: '100 N. Main St Ste 4, Oakland' }))
   expect(placeKey({ city: 'Oakland', address: '100 Main St' })).not.toBe(placeKey({ city: 'Berkeley', address: '100 Main St' }))
 })
+
+it('keeps a tag only when its quote says so', () => {
+  const tagged = (tag: string, quote: string) => check({ tags: [{ tag, quote }] }, [{ ...pages[0], text: `${pages[0].text}\n${quote}` }])!.tags
+  for (const [tag, quote] of [
+    ['No ID Needed', 'No photo ID required'], ['No ID Needed', 'You do not need an ID'], ['No ID Needed', 'You can receive diapers without an ID'],
+    ['Walk-Ins Welcome', 'Drop-in hours daily'],
+    ['Walk-Ins Welcome', 'No appointment needed'], ['Transit Accessible', 'Steps from 12th St. BART'], ['Black-Owned', 'A Black-owned bookstore'],
+  ]) expect(tagged(tag, quote)).toEqual([tag])
+  for (const [tag, quote] of [
+    ['No ID Needed', 'open to the entire community'], ['No ID Needed', 'Photo ID required'], ['No ID Needed', 'We cannot serve you without an ID'],
+    ['No ID Needed', 'You will be turned away without photo ID'], ['No ID Needed', 'Applicants without an ID will be turned away'],
+    ['No ID Needed', 'You may be refused without an ID'], ['No ID Needed', 'You can get turned away without an ID'], ['No ID Needed', 'No one can get food without an ID'],
+    ['Walk-Ins Welcome', 'No walk-ins'],
+    ['Walk-Ins Welcome', 'please visit our office or call'], ['Black-Owned', 'Serving the Black community'], ['Transit Accessible', 'Free parking'],
+  ]) expect(tagged(tag, quote)).toEqual([])
+})

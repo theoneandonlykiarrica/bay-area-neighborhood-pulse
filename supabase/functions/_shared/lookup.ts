@@ -126,6 +126,18 @@ function zipAt(text: string, street: string, city: string) {
 export const placeKey = (l: Pick<Listing, 'city' | 'address'>) =>
   `${l.city}${canonical(l.address.split(',')[0].replace(/\s+(suite|ste|unit|floor|fl|rm|room|#).*$/i, ''))}`.trim()
 
+/** A tag is kept only when its quote says so in words like these, because the AI can attach a real quote to the wrong tag. */
+const TAG_WORDS: Record<(typeof STORED_TAGS)[number], RegExp> = {
+  Free: /\bfree\b|\bno (cost|charge|fee)|without charge/i,
+  'Walk-Ins Welcome': /^(?!.*\b(no|not|without) (accept(ing)? |taking )?(walk|drop)[- ]?ins?\b).*(\b(walk|drop)[- ]?ins?\b|\bno appointments?\b|\bappointments? (is |are )?not (needed|required|necessary)|\bwithout an appointment)/i,
+  'Family-Friendly': /\b(famil(y|ies)|kids?|child(ren)?|all ages)\b/i,
+  'Transit Accessible': /\b(transit|bart|muni|caltrain|bus(es)?|light rail|ferry)\b/i,
+  'No ID Needed': /\bno (\S+ ){0,3}(id|identification)( is)? (needed|required|necessary)|\b(id|identification) (is |are )?not (needed|required|necessary)|(\bnot|n['’]t) (need|require|ask for|have to show) (\S+ ){0,3}(id|identification)\b|\b(you|anyone|everyone|people|families) (can|may) (still |also )?(receive|get|pick up|access|use|visit|come|enter|shop|eat|stay|be (seen|served|helped)) ((?!(no|not|turned|denied|refused)\b)[\w'’-]+ ){0,5}without (\S+ ){0,2}(id|identification)\b/i,
+  'LGBTQ+ Friendly': /\b(lgbt\S*|queer|gay|lesbian|bisexual|trans(gender)?)\b/i,
+  'Black-Owned': /\b(black|african[- ]american)[- ]owned\b/i,
+  'Culturally Welcoming': /\b(cultur\w*|languages?|multilingual|bilingual|immigrants?|refugees?)\b/i,
+}
+
 /** Turns what the AI read into a listing, keeping only what the pages really say. Null when the basics don't check out. */
 export function confirmed(d: Details, pages: Page[], cities: readonly string[], now: Date): WebListing | null {
   const official = pages[d.official_page]
@@ -150,7 +162,6 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
     const words = quoted(quote)
     return words.length <= max ? words : ''
   }
-  const saysFree = /\bfree\b|\bno (cost|charge|fee)|without charge/i
   const notes = d.what_to_know.map((n) => kept(n, 250)).filter(Boolean)
 
   return {
@@ -166,7 +177,7 @@ export function confirmed(d: Details, pages: Page[], cities: readonly string[], 
     eligibility: kept(d.eligibility, 200),
     schedule_text: kept(d.schedule, 300) || 'Hours not found. Check the website or call',
     what_to_know: [...notes, 'Check the website or call before you go.', "These details came from the place's own website."].slice(0, 2),
-    tags: [...new Set(d.tags.filter((t) => (STORED_TAGS as readonly string[]).includes(t.tag) && quoted(t.quote) && (t.tag !== 'Free' || saysFree.test(t.quote))).map((t) => t.tag))],
+    tags: STORED_TAGS.filter((tag) => d.tags.some((t) => t.tag === tag && TAG_WORDS[tag].test(quoted(t.quote)))),
     source_type: 'scraped',
     source_url: official.url,
     second_source_url: second ? second.url : null,
