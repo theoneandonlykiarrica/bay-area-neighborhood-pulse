@@ -132,7 +132,7 @@ const TAG_WORDS: Record<(typeof STORED_TAGS)[number], RegExp> = {
   'Walk-Ins Welcome': /^(?!.*\b(no|not|without) (accept(ing)? |taking )?(walk|drop)[- ]?ins?\b).*(\b(walk|drop)[- ]?ins?\b|\bno appointments?\b|\bappointments? (is |are )?not (needed|required|necessary)|\bwithout an appointment)/i,
   'Family-Friendly': /\b(famil(y|ies)|kids?|child(ren)?|all ages)\b/i,
   'Transit Accessible': /\b(transit|bart|muni|caltrain|bus(es)?|light rail|ferry)\b/i,
-  'No ID Needed': /\bno (\S+ ){0,3}(id|identification)( is)? (needed|required|necessary)|\b(id|identification) (is |are )?not (needed|required|necessary)|(\bnot|n['’]t) (need|require|ask for|have to show) (\S+ ){0,3}(id|identification)\b/i,
+  'No ID Needed': /\bno (\S+ ){0,3}(id|identification)( is)? (needed|required|necessary)|\b(id|identification) (is |are )?not (needed|required|necessary)|(\bnot|n['’]t) (need|require|ask for|have to show) (\S+ ){0,3}(id|identification)\b|(?<!(\b(no|not|cannot|never|nobody|none|unable|denied|refused|turned away)|n['’]t)\b.*)\bwithout (\S+ ){0,2}(id|identification)\b/i,
   'LGBTQ+ Friendly': /\b(lgbt\S*|queer|gay|lesbian|bisexual|trans(gender)?)\b/i,
   'Black-Owned': /\b(black|african[- ]american)[- ]owned\b/i,
   'Culturally Welcoming': /\b(cultur\w*|languages?|multilingual|bilingual|immigrants?|refugees?)\b/i,

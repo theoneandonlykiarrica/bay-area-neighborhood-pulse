@@ -119,11 +119,13 @@ it('recognizes the same address written differently', () => {
 it('keeps a tag only when its quote says so', () => {
   const tagged = (tag: string, quote: string) => check({ tags: [{ tag, quote }] }, [{ ...pages[0], text: `${pages[0].text}\n${quote}` }])!.tags
   for (const [tag, quote] of [
-    ['No ID Needed', 'No photo ID required'], ['No ID Needed', 'You do not need an ID'], ['Walk-Ins Welcome', 'Drop-in hours daily'],
+    ['No ID Needed', 'No photo ID required'], ['No ID Needed', 'You do not need an ID'], ['No ID Needed', 'You can receive diapers without an ID'],
+    ['Walk-Ins Welcome', 'Drop-in hours daily'],
     ['Walk-Ins Welcome', 'No appointment needed'], ['Transit Accessible', 'Steps from 12th St. BART'], ['Black-Owned', 'A Black-owned bookstore'],
   ]) expect(tagged(tag, quote)).toEqual([tag])
   for (const [tag, quote] of [
-    ['No ID Needed', 'open to the entire community'], ['No ID Needed', 'Photo ID required'], ['Walk-Ins Welcome', 'No walk-ins'],
+    ['No ID Needed', 'open to the entire community'], ['No ID Needed', 'Photo ID required'], ['No ID Needed', 'We cannot serve you without an ID'],
+    ['No ID Needed', 'You will be turned away without photo ID'], ['Walk-Ins Welcome', 'No walk-ins'],
     ['Walk-Ins Welcome', 'please visit our office or call'], ['Black-Owned', 'Serving the Black community'], ['Transit Accessible', 'Free parking'],
   ]) expect(tagged(tag, quote)).toEqual([])
 })
